@@ -281,6 +281,28 @@
             const player = document.getElementById('main-player');
             player.pause(); player.src = ''; modal.classList.remove('active');
         }
+
+        // Route hardware Back button cleanly back to Gallery (or close video modal first)
+        (function initAdminBackButton() {
+            const bind = () => {
+                try {
+                    const capApp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+                    if (capApp && typeof capApp.addListener === 'function') {
+                        capApp.addListener('backButton', () => {
+                            const modal = document.getElementById('vid-modal');
+                            if (modal && modal.classList.contains('active')) {
+                                closePlayer();
+                                return;
+                            }
+                            sessionStorage.setItem('skipLock', 'true');
+                            window.location.replace('index.html');
+                        });
+                    }
+                } catch (e) {}
+            };
+            bind();
+            document.addEventListener('DOMContentLoaded', bind, { once: true });
+        })();
     </script>
 </body>
 </html>

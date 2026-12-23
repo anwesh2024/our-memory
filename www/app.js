@@ -972,9 +972,12 @@ function handleBackNavigation(fromPopState = false) {
         if (!fromPopState) ensureGalleryHistoryGuard();
         return true;
     }
-    // 4. Already on Gallery Home -> require double-back within 2s to exit
+    // 4. Already on Gallery Home or Entry screen -> require double-back within 2s to exit
     const galleryScreen = document.getElementById('gallery-screen');
-    if (galleryScreen && galleryScreen.classList.contains('active-screen')) {
+    const entryScreen = document.getElementById('entry-screen');
+    const onRoot = (galleryScreen && galleryScreen.classList.contains('active-screen')) ||
+                   (entryScreen && entryScreen.classList.contains('active-screen'));
+    if (onRoot) {
         const now = Date.now();
         if (now - lastBackTime > 2000) {
             lastBackTime = now;
@@ -994,18 +997,26 @@ window.addEventListener('popstate', () => {
     handleBackNavigation(true);
 });
 
-// Hook Capacitor Android native back button when running inside APK
-try {
-    const capApp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
-    if (capApp && typeof capApp.addListener === 'function') {
-        capApp.addListener('backButton', () => {
-            const handled = handleBackNavigation(false);
-            if (!handled && typeof capApp.exitApp === 'function') {
-                capApp.exitApp();
-            }
-        });
-    }
-} catch (e) {}
+// Hook Capacitor Android native back button (@capacitor/app) reliably
+let capBackBound = false;
+function initCapacitorBackButton() {
+    if (capBackBound) return;
+    try {
+        const capApp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+        if (capApp && typeof capApp.addListener === 'function') {
+            capBackBound = true;
+            capApp.addListener('backButton', () => {
+                const handled = handleBackNavigation(false);
+                if (!handled && typeof capApp.exitApp === 'function') {
+                    capApp.exitApp();
+                }
+            });
+        }
+    } catch (e) {}
+}
+initCapacitorBackButton();
+document.addEventListener('DOMContentLoaded', initCapacitorBackButton, { once: true });
+window.addEventListener('load', initCapacitorBackButton, { once: true });
 
 // Seed initial guard entry so single Back stays safely in Gallery
 ensureGalleryHistoryGuard();
@@ -1212,31 +1223,62 @@ document.addEventListener('keydown', (e) => {
 /* =========================================================
    THEME, LAYOUT & NAVIGATION
 ========================================================= */
+let themeVeilTimer = null;
 function changeTheme() {
-    document.body.classList.add('theme-changing');
-    document.body.classList.remove(...themes);
-    themeIdx = (themeIdx + 1) % themes.length;
-    document.body.classList.add(themes[themeIdx]);
-    localStorage.setItem('savedTheme', themeIdx);
-    syncMetaThemeColor();
-    showToast(`Theme: ${themeLabels[themeIdx]}`);
-    requestAnimationFrame(() => {
-        requestAnimationFrame(() => document.body.classList.remove('theme-changing'));
-    });
+    const prevColor = themeColors[themeIdx] || themeColors[0];
+    const veil = document.getElementById('theme-veil');
+    const nextIdx = (themeIdx + 1) % themes.length;
+
+    const swapClass = () => {
+        document.body.classList.add('theme-changing');
+        document.body.classList.remove(...themes);
+        themeIdx = nextIdx;
+        document.body.classList.add(themes[themeIdx]);
+        localStorage.setItem('savedTheme', themeIdx);
+        syncMetaThemeColor();
+        showToast(`Theme: ${themeLabels[themeIdx]}`);
+    };
+
+    if (veil) {
+        clearTimeout(themeVeilTimer);
+        veil.className = 'theme-veil active';
+        veil.style.background = prevColor;
+        // Force opacity 1 before swapping underneath
+        void veil.offsetWidth;
+        swapClass();
+        requestAnimationFrame(() => {
+            document.body.classList.remove('theme-changing');
+            requestAnimationFrame(() => {
+                veil.className = 'theme-veil fade-out';
+                themeVeilTimer = setTimeout(() => {
+                    veil.className = 'theme-veil';
+                }, 520);
+            });
+        });
+    } else {
+        swapClass();
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => document.body.classList.remove('theme-changing'));
+        });
+    }
 }
 safeClick('theme-toggle', changeTheme);
 
+let layoutSwapTimer = null;
 safeClick('layout-toggle', () => {
     if (!galleryContainer) return;
+    clearTimeout(layoutSwapTimer);
     layoutIdx = (layoutIdx + 1) % layouts.length;
     localStorage.setItem('savedLayout', layoutIdx);
     showToast(`Grid: ${layoutLabels[layoutIdx]}`);
     galleryContainer.classList.add('layout-changing');
-    requestAnimationFrame(() => {
+    layoutSwapTimer = setTimeout(() => {
         galleryContainer.className = `${layouts[layoutIdx]} layout-changing`;
         renderGallery(false);
-        requestAnimationFrame(() => galleryContainer.classList.remove('layout-changing'));
-    });
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => galleryContainer.classList.remove('layout-changing'));
+        });
+    }, 180);
 });
 
 const navDelete = document.getElementById('nav-delete');

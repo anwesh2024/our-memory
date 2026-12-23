@@ -177,12 +177,28 @@ body::before {
     z-index: -1;
 }
 
-/* Instant lag-free theme switch: suppress per-card transitions for 1 frame */
+/* Instant class swap underneath, silky GPU crossfade veil on top */
 body.theme-changing,
 body.theme-changing *,
 body.theme-changing *::before,
 body.theme-changing *::after {
     transition: none !important;
+}
+
+.theme-veil {
+    position: fixed;
+    inset: 0;
+    z-index: 1900;
+    pointer-events: none;
+    opacity: 0;
+    will-change: opacity;
+}
+.theme-veil.active {
+    opacity: 1;
+}
+.theme-veil.fade-out {
+    opacity: 0;
+    transition: opacity 0.48s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
 .screen {
@@ -469,11 +485,15 @@ body.delete-mode .img-wrapper:not(.selected) .select-check {
     margin: 0 auto;
     padding: 14px 14px calc(100px + env(safe-area-inset-bottom));
     min-height: calc(100dvh - 70px);
-    transition: opacity 0.12s ease;
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    transition: opacity 0.42s cubic-bezier(0.22, 0.72, 0.2, 1), transform 0.44s cubic-bezier(0.22, 0.72, 0.2, 1);
 }
 
 #gallery-grid.layout-changing {
     opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.97);
+    transition: opacity 0.19s ease-out, transform 0.19s ease-out;
 }
 
 /* Grid 1: Balanced Masonry (shortest-column JS placement) */

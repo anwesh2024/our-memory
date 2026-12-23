@@ -4,6 +4,7 @@
   "description": "Our private memories app",
   "dependencies": {
     "@capacitor/android": "latest",
+    "@capacitor/app": "latest",
     "@capacitor/core": "latest"
   },
   "devDependencies": {
