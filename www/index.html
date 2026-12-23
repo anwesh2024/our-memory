@@ -144,7 +144,7 @@
     }
 
     /* =========================
-       PETAL LAYER
+       COLORFUL SVG FLOWERS & GREEN LEAVES (SMOOTH 60FPS)
     ========================== */
     .petal-layer {
       position: absolute;
@@ -152,199 +152,120 @@
       overflow: hidden;
       z-index: 3;
       pointer-events: none;
+      contain: strict;
     }
 
     .falling-petal {
       position: absolute;
-      top: -12vh;
+      top: -10vh;
       left: 0;
       width: var(--size);
       height: var(--size);
-      animation:
-        petalFall var(--duration) var(--delay) linear infinite;
       opacity: 0;
+      animation: petalFall var(--duration) var(--delay) linear infinite;
       will-change: transform, opacity;
+      pointer-events: none;
     }
 
-    .petal-shape,
-    .petal-heart {
-      position: absolute;
-      inset: 0;
-      display: grid;
-      place-items: center;
-      transition:
-        opacity 0.8s ease,
-        transform 0.8s ease,
-        filter 0.8s ease;
-    }
-
-    .petal-shape {
-      font-size: var(--font-size);
-      line-height: 1;
-      transform: rotate(var(--rotation));
-      filter: drop-shadow(0 3px 7px rgba(80, 0, 35, 0.18));
-    }
-
-    .petal-heart {
-      opacity: 0;
-      font-size: calc(var(--font-size) * 0.78);
-      color: #ffb1ce;
-      text-shadow:
-        0 0 5px rgba(255, 120, 174, 0.95),
-        0 0 14px rgba(255, 120, 174, 0.65);
-      transform: scale(0.35);
-    }
-
-    /* A few petals turn into hearts near the end of their fall */
-    .falling-petal.transform-heart .petal-shape {
-      animation: petalToHeart var(--duration) var(--delay) linear infinite;
-    }
-
-    .falling-petal.transform-heart .petal-heart {
-      animation: heartAppear var(--duration) var(--delay) linear infinite;
+    .falling-petal svg {
+      display: block;
+      width: 100%;
+      height: 100%;
     }
 
     @keyframes petalFall {
       0% {
         opacity: 0;
-        transform:
-          translate3d(0, -12vh, 0)
-          rotate(0deg);
+        transform: translate3d(0, -10vh, 0) rotate(var(--rot-start, 0deg));
       }
-
       8% {
         opacity: var(--opacity);
       }
-
-      25% {
-        transform:
-          translate3d(var(--drift1), 25vh, 0)
-          rotate(130deg);
+      33% {
+        transform: translate3d(var(--drift1), 30vh, 0) rotate(var(--rot-mid1, 110deg));
       }
-
-      50% {
-        transform:
-          translate3d(var(--drift2), 52vh, 0)
-          rotate(250deg);
+      66% {
+        transform: translate3d(var(--drift2), 70vh, 0) rotate(var(--rot-mid2, 230deg));
       }
-
-      75% {
-        transform:
-          translate3d(var(--drift3), 78vh, 0)
-          rotate(350deg);
-      }
-
-      94% {
+      92% {
         opacity: var(--opacity);
       }
-
       100% {
         opacity: 0;
-        transform:
-          translate3d(var(--drift4), 116vh, 0)
-          rotate(470deg);
-      }
-    }
-
-    @keyframes petalToHeart {
-      0%, 68% {
-        transform: rotate(0deg) scale(1);
-      }
-
-      78% {
-        transform: rotate(140deg) scale(0.8);
-      }
-
-      88%, 100% {
-        transform: rotate(300deg) scale(0.65);
-      }
-    }
-
-    @keyframes heartAppear {
-      0%, 70% {
-        opacity: 0;
-        transform: scale(0.25) rotate(-10deg);
-      }
-
-      80% {
-        opacity: 0.85;
-        transform: scale(1) rotate(8deg);
-      }
-
-      92% {
-        opacity: 0.75;
-        transform: scale(0.9) rotate(-8deg);
-      }
-
-      100% {
-        opacity: 0;
-        transform: scale(0.55) rotate(12deg);
+        transform: translate3d(var(--drift3), 112vh, 0) rotate(var(--rot-end, 340deg));
       }
     }
 
     /* =========================
-       MAIN CONTENT
+       MAIN CONTENT (PERFECT BENGALI SHAPING)
     ========================== */
     .content {
       position: absolute;
       z-index: 10;
       left: 50%;
-      top: 50%;
+      top: 48%;
       width: min(92%, 650px);
       transform: translate(-50%, -50%);
       text-align: center;
-      padding: 22px 12px;
+      padding: 20px 12px;
     }
 
     .mini-heart {
-      display: inline-block;
-      margin-bottom: 18px;
-      font-family: Arial, sans-serif;
-      font-size: 36px;
-      font-weight: 300;
-      color: #fff6fa;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      margin: 0 auto 14px;
       opacity: 0;
-      filter:
-        drop-shadow(0 0 7px rgba(255, 150, 190, 0.9))
-        drop-shadow(0 0 20px rgba(255, 100, 160, 0.5));
-      animation: none;
-
+      transform: scale(0.75);
+      will-change: transform, opacity;
+    }
+    .mini-heart svg {
+      width: 100%;
+      height: 100%;
+      display: block;
     }
 
     .message {
       margin: 0 auto;
       max-width: 620px;
-      font-size: clamp(25px, 5.6vw, 46px);
-      line-height: 1.75;
-      font-weight: 600;
-      letter-spacing: -0.5px;
+      font-family: "Noto Serif Bengali", serif;
+      font-size: clamp(24px, 5.8vw, 44px);
+      line-height: 1.68;
+      font-weight: 700;
+      letter-spacing: 0;
       text-wrap: balance;
+      color: #fffafd;
       text-shadow:
-        0 2px 12px rgba(61, 5, 29, 0.65),
-        0 0 25px rgba(255, 120, 170, 0.28);
+        0 2px 10px rgba(61, 5, 29, 0.62),
+        0 1px 2px rgba(45, 4, 22, 0.45);
     }
 
-    /* Every grapheme/character is revealed from left to right */
-    .char {
+    /* Animate each FULL Bengali line intact so OpenType conjuncts & vowels never break */
+    .line-reveal {
       display: inline-block;
       opacity: 0;
-      transform: translateX(-18px);
-      filter: blur(3px);
-      animation: none;
-      white-space: pre;
+      transform: translate3d(0, 14px, 0);
+      clip-path: inset(0 100% 0 0);
+      will-change: transform, opacity, clip-path;
     }
 
     .message-heart {
-      display: inline-block;
-      margin-left: 5px;
-      color: #ffd3e2;
-      font-family: Arial, sans-serif;
-      font-size: 0.72em;
+      display: inline-flex;
+      vertical-align: middle;
+      width: 0.78em;
+      height: 0.78em;
+      margin-left: 6px;
+      margin-top: -0.1em;
       opacity: 0;
-      transform: translateX(-10px) scale(.7);
-      animation: none;
-      text-shadow:
-        0 0 8px rgba(255, 140, 185, 0.9);
+      transform: scale(0.6);
+      will-change: transform, opacity;
+    }
+    .message-heart svg {
+      width: 100%;
+      height: 100%;
+      display: block;
     }
 
     .days {
@@ -488,21 +409,28 @@
 
     @keyframes fadeHeart {
       to {
-        opacity: .95;
+        opacity: 1;
         transform: scale(1);
       }
     }
 
     @keyframes pulseHeart {
       0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.13); }
+      50% { transform: scale(1.12); }
     }
 
-    @keyframes charReveal {
+    @keyframes lineReveal {
       to {
         opacity: 1;
-        transform: translateX(0);
-        filter: blur(0);
+        transform: translate3d(0, 0, 0);
+        clip-path: inset(0 0% 0 0);
+      }
+    }
+
+    @keyframes heartPopIn {
+      to {
+        opacity: 1;
+        transform: scale(1);
       }
     }
 
@@ -523,14 +451,13 @@
     @keyframes buttonGlow {
       0%, 100% {
         box-shadow:
-          0 12px 32px rgba(117, 13, 54, 0.35),
-          inset 0 1px 0 rgba(255,255,255,.38);
+          0 10px 26px rgba(168, 22, 78, 0.36),
+          inset 0 1px 0 rgba(255,255,255,.42);
       }
       50% {
         box-shadow:
-          0 14px 38px rgba(117, 13, 54, 0.42),
-          0 0 22px rgba(255, 113, 167, 0.28),
-          inset 0 1px 0 rgba(255,255,255,.38);
+          0 14px 32px rgba(210, 38, 102, 0.48),
+          inset 0 1px 0 rgba(255,255,255,.42);
       }
     }
 
@@ -539,23 +466,26 @@
     ========================== */
     .intro.start-animation .mini-heart {
       animation:
-        fadeHeart 1.2s 0.15s ease forwards,
-        pulseHeart 2.2s 1.35s ease-in-out infinite;
+        fadeHeart 0.75s 0.08s cubic-bezier(.22,.8,.25,1) forwards,
+        pulseHeart 2.1s 0.9s ease-in-out infinite;
     }
 
-    .intro.start-animation .char {
-      animation: charReveal 0.45s cubic-bezier(.22,.8,.25,1) forwards;
+    .intro.start-animation #line1 {
+      animation: lineReveal 1.05s 0.25s cubic-bezier(.22,.78,.2,1) forwards;
+    }
+
+    .intro.start-animation #line2 {
+      animation: lineReveal 1.05s 0.85s cubic-bezier(.22,.78,.2,1) forwards;
     }
 
     .intro.start-animation .message-heart {
-      animation: charReveal 0.55s ease forwards;
-      animation-delay: 2.75s;
+      animation: heartPopIn 0.55s 1.65s cubic-bezier(.2,1.2,.3,1) forwards;
     }
 
     .intro.start-animation .enter-button {
       animation:
-        buttonAppear 0.8s 3.35s cubic-bezier(.22,.8,.25,1) forwards,
-        buttonGlow 2.4s 4.3s ease-in-out infinite;
+        buttonAppear 0.65s 1.5s cubic-bezier(.22,.8,.25,1) forwards,
+        buttonGlow 2.4s 2.2s ease-in-out infinite;
     }
 
     /* =========================
@@ -563,34 +493,36 @@
     ========================== */
     @media (max-width: 600px) {
       .background {
-        object-position: center 43%;
+        object-position: center 44%;
       }
 
       .content {
-        top: 44%;
+        top: 40%;
         width: 92%;
-        padding: 18px 8px;
+        padding: 14px 8px;
       }
 
       .mini-heart {
-        font-size: 31px;
-        margin-bottom: 12px;
+        width: 38px;
+        height: 38px;
+        margin-bottom: 10px;
       }
 
       .message {
-        font-size: clamp(22px, 6vw, 30px);
-        line-height: 1.62;
-        max-width: 96%;
+        font-size: clamp(22px, 6.2vw, 29px);
+        line-height: 1.64;
+        max-width: 98%;
       }
 
       .days {
         margin-top: 10px;
-        margin-bottom: 20px;
+        margin-bottom: 18px;
       }
 
       .enter-button {
-        min-width: 168px;
-        padding: 12px 23px;
+        margin-top: 16px;
+        min-width: 174px;
+        padding: 12px 26px;
       }
     }
 
@@ -716,11 +648,27 @@ body { overflow-x:hidden; overflow-y:auto; }
     <!-- Main romantic content -->
     <section class="content">
 
-      <div class="mini-heart" id="secret-heart" style="cursor:pointer; position:relative; z-index:50; pointer-events: auto;" title="Secret Entry">♡</div>
+      <div class="mini-heart" id="secret-heart" style="cursor:pointer; position:relative; z-index:50; pointer-events: auto;" title="Secret Entry">
+        <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="entryHeartGrad" x1="4" y1="6" x2="32" y2="30" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#ffd1e3"/>
+              <stop offset="50%" stop-color="#ff5c93"/>
+              <stop offset="100%" stop-color="#d81b60"/>
+            </linearGradient>
+          </defs>
+          <path d="M18 31.2s-12.6-7.6-12.6-16.4c0-4.1 3.2-7.3 7.1-7.3 2.3 0 4.4 1.1 5.5 2.9 1.1-1.8 3.2-2.9 5.5-2.9 3.9 0 7.1 3.2 7.1 7.3 0 8.8-12.6 16.4-12.6 16.4Z" fill="url(#entryHeartGrad)" stroke="rgba(255,255,255,0.85)" stroke-width="1.2"/>
+          <path d="M11.6 13.8c.5-1.9 2.1-3.1 4-3.1" stroke="rgba(255,255,255,0.75)" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+      </div>
 
       <h1 class="message" id="message" aria-label="তোমার সাথে কাটানো প্রতিটা মুহূর্ত এক একটা গল্প">
-        <span class="line" id="line1"></span><br>
-        <span class="line" id="line2"></span>
+        <span class="line-reveal" id="line1">তোমার সাথে কাটানো প্রতিটা</span><br>
+        <span class="line-reveal" id="line2">মুহূর্ত এক একটা গল্প</span><span class="message-heart" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M12 20.6s-8.6-5.2-8.6-11.2c0-2.8 2.2-5 4.8-5 1.6 0 3 .8 3.8 2 .8-1.2 2.2-2 3.8-2 2.6 0 4.8 2.2 4.8 5 0 6-8.6 11.2-8.6 11.2Z" fill="#ff7aa8" stroke="rgba(255,255,255,0.9)" stroke-width="1.1"/>
+          </svg>
+        </span>
       </h1>
 
       <button class="enter-button" id="enter-btn" type="button">
@@ -739,14 +687,38 @@ body { overflow-x:hidden; overflow-y:auto; }
                 <span class="header-meta" id="gallery-count">Loading memories…</span>
             </div>
             <div class="header-actions">
-                <button id="slideshow-btn" class="icon-btn accent-btn" type="button" title="Slideshow" aria-label="Start slideshow">
-                    <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                <button id="slideshow-btn" class="icon-btn icon-play" type="button" title="Slideshow" aria-label="Start slideshow">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <defs>
+                            <linearGradient id="playGrad" x1="4" y1="3" x2="21" y2="21" gradientUnits="userSpaceOnUse">
+                                <stop offset="0%" stop-color="#ff6b9d"/>
+                                <stop offset="100%" stop-color="#e53e6f"/>
+                            </linearGradient>
+                        </defs>
+                        <circle cx="12" cy="12" r="10.5" fill="url(#playGrad)"/>
+                        <path d="M10 8.2L16.2 12L10 15.8V8.2Z" fill="#fff" stroke="#fff" stroke-width="0.9" stroke-linejoin="round"/>
+                    </svg>
                 </button>
-                <button id="layout-toggle" class="icon-btn" type="button" title="Change grid layout" aria-label="Change grid layout">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+                <button id="layout-toggle" class="icon-btn icon-grid" type="button" title="Change grid layout" aria-label="Change grid layout">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <rect x="3" y="3" width="8" height="8" rx="2.5" fill="#7c6cf6"/>
+                        <rect x="13" y="3" width="8" height="8" rx="2.5" fill="#38bdf8"/>
+                        <rect x="3" y="13" width="8" height="8" rx="2.5" fill="#f472b6"/>
+                        <rect x="13" y="13" width="8" height="8" rx="2.5" fill="#fb923c"/>
+                    </svg>
                 </button>
-                <button id="theme-toggle" class="icon-btn" type="button" title="Change theme" aria-label="Change theme">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                <button id="theme-toggle" class="icon-btn icon-theme" type="button" title="Change theme" aria-label="Change theme">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <defs>
+                            <linearGradient id="moonGrad" x1="5" y1="3" x2="20" y2="21" gradientUnits="userSpaceOnUse">
+                                <stop offset="0%" stop-color="#fde047"/>
+                                <stop offset="100%" stop-color="#f59e0b"/>
+                            </linearGradient>
+                        </defs>
+                        <path d="M20.2 14.3A8.2 8.2 0 1 1 9.7 3.8a6.8 6.8 0 0 0 10.5 10.5Z" fill="url(#moonGrad)"/>
+                        <path d="M17.8 3.2l.6 1.5 1.5.6-1.5.6-.6 1.5-.6-1.5-1.5-.6 1.5-.6.6-1.5Z" fill="#fbbf24"/>
+                        <circle cx="19.6" cy="9.4" r="1" fill="#fde68a"/>
+                    </svg>
                 </button>
             </div>
         </header>
@@ -775,28 +747,52 @@ body { overflow-x:hidden; overflow-y:auto; }
             <button id="bulk-delete-btn" class="danger-btn" type="button">Delete</button>
         </div>
 
-        <!-- Modern Floating Pill Navigation -->
+        <!-- Vibrant Modern Floating Pill Navigation -->
         <nav class="bottom-nav-pill" aria-label="Gallery navigation">
             <button class="nav-item active" id="nav-home" type="button" aria-label="Home">
-                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M3.5 10.8L12 3.5l8.5 7.3V19a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-8.2Z" fill="#ff6b9d" fill-opacity="0.22"/>
+                    <path d="M3.5 10.8L12 3.5l8.5 7.3V19a2 2 0 0 1-2 2H15v-5.5a1.5 1.5 0 0 0-1.5-1.5h-3A1.5 1.5 0 0 0 9 15.5V21H5.5a2 2 0 0 1-2-2v-8.2Z" stroke="#ec407a" stroke-width="1.9" stroke-linejoin="round"/>
+                    <rect x="9.5" y="15" width="5" height="6" rx="1.2" fill="#f43f5e"/>
+                </svg>
                 <span class="nav-text">Home</span>
             </button>
             <button class="nav-item" id="nav-delete" type="button" aria-label="Select photos">
-                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <rect x="4" y="4" width="16" height="16" rx="4.5" fill="#fb923c" fill-opacity="0.18" stroke="#f97316" stroke-width="1.85"/>
+                    <path d="M8.5 12.2l2.4 2.4 4.8-5" stroke="#ea580c" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
                 <span class="nav-text">Select</span>
             </button>
             
             <div class="nav-fab-wrapper">
-                <button id="upload-fab" class="fab-btn" type="button" aria-label="Upload photos"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+                <button id="upload-fab" class="fab-btn" type="button" aria-label="Upload photos">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M12 5v14M5 12h14" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"/>
+                    </svg>
+                </button>
                 <input type="file" id="image-upload-input" accept="image/*" multiple style="display: none;">
             </div>
 
             <button class="nav-item" id="nav-favs" type="button" aria-label="Favorites">
-                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <defs>
+                        <linearGradient id="navHeartGrad" x1="3" y1="4" x2="21" y2="21" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#ff6b9d"/>
+                            <stop offset="100%" stop-color="#e11d48"/>
+                        </linearGradient>
+                    </defs>
+                    <path d="M12 20.4s-8.2-5-8.2-10.7C3.8 6.9 6 4.7 8.7 4.7c1.6 0 2.9.8 3.3 1.9.4-1.1 1.7-1.9 3.3-1.9 2.7 0 4.9 2.2 4.9 5 0 5.7-8.2 10.7-8.2 10.7Z" fill="url(#navHeartGrad)"/>
+                    <path d="M7.5 8.8c.3-1.1 1.1-1.8 2.2-1.9" stroke="rgba(255,255,255,0.72)" stroke-width="1.4" stroke-linecap="round"/>
+                </svg>
                 <span class="nav-text">Favs</span>
             </button>
-            <a href="admin.html" class="nav-item" aria-label="Admin panel">
-                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <a href="admin.html" id="nav-admin" class="nav-item" aria-label="Admin panel">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M12 3l7.5 3.3v5.4c0 4.6-3.2 8.2-7.5 9.3-4.3-1.1-7.5-4.7-7.5-9.3V6.3L12 3Z" fill="#2dd4bf" fill-opacity="0.22" stroke="#0d9488" stroke-width="1.85" stroke-linejoin="round"/>
+                    <circle cx="12" cy="10.2" r="2.4" fill="#14b8a6"/>
+                    <path d="M8.2 15.8c.8-1.5 2.2-2.3 3.8-2.3s3 .8 3.8 2.3" stroke="#0f766e" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
                 <span class="nav-text">Admin</span>
             </a>
         </nav>
@@ -821,10 +817,10 @@ body { overflow-x:hidden; overflow-y:auto; }
         </div>
 
         <button id="viewer-prev-btn" class="viewer-nav-btn prev" type="button" title="Previous photo" aria-label="Previous photo">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
         </button>
         <button id="viewer-next-btn" class="viewer-nav-btn next" type="button" title="Next photo" aria-label="Next photo">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
         </button>
 
         <div id="viewer-stage" class="viewer-stage">
@@ -837,11 +833,11 @@ body { overflow-x:hidden; overflow-y:auto; }
         <div class="viewer-bottombar">
             <div class="viewer-controls-pill">
                 <button id="zoom-out-btn" class="viewer-ctrl-btn" type="button" title="Zoom out" aria-label="Zoom out">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="#93c5fd" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
                 </button>
                 <button id="zoom-reset-btn" class="viewer-ctrl-btn zoom-reset" type="button" title="Reset zoom" aria-label="Reset zoom">100%</button>
                 <button id="zoom-in-btn" class="viewer-ctrl-btn" type="button" title="Zoom in" aria-label="Zoom in">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="#86efac" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
                 </button>
                 <span class="viewer-divider" aria-hidden="true"></span>
                 <button id="viewer-play-btn" class="viewer-ctrl-btn primary" type="button" title="Play/Pause slideshow" aria-label="Play slideshow">
@@ -854,7 +850,7 @@ body { overflow-x:hidden; overflow-y:auto; }
 
 
 
-<script src="app.js?v=8.0"></script>
+<script src="app.js?v=9.0"></script>
 
 <script>
 (function(){
@@ -893,22 +889,50 @@ body { overflow-x:hidden; overflow-y:auto; }
     petalsCreated = true;
     const layer = document.getElementById('petalLayer');
     if (!layer) return;
-    const count = window.innerWidth < 420 ? 14 : 22;
-    const symbols = ['🌹','🌸','🌺','❀'];
+
+    // 8 lightweight, vibrant inline SVG botanical motifs (6 colorful flowers + 2 fresh green leaves)
+    const motifs = [
+      // 1. Soft Sakura Pink Blossom
+      '<svg viewBox="0 0 36 36"><g fill="#ff9cc2"><ellipse cx="18" cy="9" rx="5.2" ry="7.4"/><ellipse cx="18" cy="9" rx="5.2" ry="7.4" transform="rotate(72 18 18)"/><ellipse cx="18" cy="9" rx="5.2" ry="7.4" transform="rotate(144 18 18)"/><ellipse cx="18" cy="9" rx="5.2" ry="7.4" transform="rotate(216 18 18)"/><ellipse cx="18" cy="9" rx="5.2" ry="7.4" transform="rotate(288 18 18)"/></g><circle cx="18" cy="18" r="4.2" fill="#ffe066"/><circle cx="18" cy="18" r="2" fill="#f59e0b"/></svg>',
+      // 2. Fresh Emerald Green Leaf
+      '<svg viewBox="0 0 36 36"><path d="M18 3C9 10 6 20 12 29c4 3.5 9 4.5 13 2 5-8 2-20-7-28Z" fill="#22c55e"/><path d="M18 6c-1.5 9-1.5 17 0 25" stroke="#bbf7d0" stroke-width="1.6" stroke-linecap="round" fill="none"/><path d="M17.5 14l-4-2.5M17.8 20l4.5-2.5M17.8 24.5l-4-2" stroke="#86efac" stroke-width="1.1" stroke-linecap="round" fill="none"/></svg>',
+      // 3. Vibrant Magenta-Coral Hibiscus
+      '<svg viewBox="0 0 36 36"><g fill="#f43f5e"><ellipse cx="18" cy="9.5" rx="6" ry="8"/><ellipse cx="18" cy="9.5" rx="6" ry="8" transform="rotate(72 18 18)"/><ellipse cx="18" cy="9.5" rx="6" ry="8" transform="rotate(144 18 18)"/><ellipse cx="18" cy="9.5" rx="6" ry="8" transform="rotate(216 18 18)"/><ellipse cx="18" cy="9.5" rx="6" ry="8" transform="rotate(288 18 18)"/></g><circle cx="18" cy="18" r="5" fill="#9f1239"/><circle cx="18" cy="18" r="2.6" fill="#fde047"/></svg>',
+      // 4. Sunny Marigold / Daisy
+      '<svg viewBox="0 0 36 36"><g fill="#facc15"><ellipse cx="18" cy="8.5" rx="3.8" ry="7"/><ellipse cx="18" cy="8.5" rx="3.8" ry="7" transform="rotate(45 18 18)"/><ellipse cx="18" cy="8.5" rx="3.8" ry="7" transform="rotate(90 18 18)"/><ellipse cx="18" cy="8.5" rx="3.8" ry="7" transform="rotate(135 18 18)"/><ellipse cx="18" cy="8.5" rx="3.8" ry="7" transform="rotate(180 18 18)"/><ellipse cx="18" cy="8.5" rx="3.8" ry="7" transform="rotate(225 18 18)"/><ellipse cx="18" cy="8.5" rx="3.8" ry="7" transform="rotate(270 18 18)"/><ellipse cx="18" cy="8.5" rx="3.8" ry="7" transform="rotate(315 18 18)"/></g><circle cx="18" cy="18" r="5.2" fill="#ea580c"/><circle cx="18" cy="18" r="2.8" fill="#fb923c"/></svg>',
+      // 5. Dreamy Lavender-Lilac Blossom
+      '<svg viewBox="0 0 36 36"><g fill="#a78bfa"><ellipse cx="18" cy="9.5" rx="5.4" ry="7.4"/><ellipse cx="18" cy="9.5" rx="5.4" ry="7.4" transform="rotate(72 18 18)"/><ellipse cx="18" cy="9.5" rx="5.4" ry="7.4" transform="rotate(144 18 18)"/><ellipse cx="18" cy="9.5" rx="5.4" ry="7.4" transform="rotate(216 18 18)"/><ellipse cx="18" cy="9.5" rx="5.4" ry="7.4" transform="rotate(288 18 18)"/></g><circle cx="18" cy="18" r="4" fill="#fef08a"/><circle cx="18" cy="18" r="1.8" fill="#f9a8d4"/></svg>',
+      // 6. Bright Mint-Lime Leaf
+      '<svg viewBox="0 0 36 36"><path d="M29 6C17 7 8 15 6 26c6 5 17 2 23-8 2-4 2-8 0-12Z" fill="#4ade80"/><path d="M26 9L9 25" stroke="#dcfce7" stroke-width="1.6" stroke-linecap="round" fill="none"/><path d="M20 14l-5-.5M16 19l-1-5" stroke="#bbf7d0" stroke-width="1.1" stroke-linecap="round" fill="none"/></svg>',
+      // 7. Sunset Peach-Orange Blossom
+      '<svg viewBox="0 0 36 36"><g fill="#fb923c"><ellipse cx="18" cy="9" rx="5" ry="7.5"/><ellipse cx="18" cy="9" rx="5" ry="7.5" transform="rotate(60 18 18)"/><ellipse cx="18" cy="9" rx="5" ry="7.5" transform="rotate(120 18 18)"/><ellipse cx="18" cy="9" rx="5" ry="7.5" transform="rotate(180 18 18)"/><ellipse cx="18" cy="9" rx="5" ry="7.5" transform="rotate(240 18 18)"/><ellipse cx="18" cy="9" rx="5" ry="7.5" transform="rotate(300 18 18)"/></g><circle cx="18" cy="18" r="4.5" fill="#fef08a"/><circle cx="18" cy="18" r="2.1" fill="#f43f5e"/></svg>',
+      // 8. Soft Sky-Cyan Forget-Me-Not
+      '<svg viewBox="0 0 36 36"><g fill="#38bdf8"><ellipse cx="18" cy="10" rx="5.6" ry="7"/><ellipse cx="18" cy="10" rx="5.6" ry="7" transform="rotate(72 18 18)"/><ellipse cx="18" cy="10" rx="5.6" ry="7" transform="rotate(144 18 18)"/><ellipse cx="18" cy="10" rx="5.6" ry="7" transform="rotate(216 18 18)"/><ellipse cx="18" cy="10" rx="5.6" ry="7" transform="rotate(288 18 18)"/></g><circle cx="18" cy="18" r="4.2" fill="#fff"/><circle cx="18" cy="18" r="2.3" fill="#facc15"/></svg>'
+    ];
+
+    const count = window.innerWidth < 460 ? 18 : 26;
     const random = (min,max) => Math.random()*(max-min)+min;
     const frag = document.createDocumentFragment();
     for (let i = 0; i < count; i++) {
-      const p = document.createElement('span'); p.className = 'falling-petal';
-      if (i % 2 === 0) p.classList.add('transform-heart');
-      const size = random(14,26), duration = random(7,12), delay = random(-12,0);
-      p.style.left = random(-5,100)+'%';
-      p.style.setProperty('--size', size+'px'); p.style.setProperty('--font-size', size+'px');
-      p.style.setProperty('--duration', duration+'s'); p.style.setProperty('--delay', delay+'s');
-      p.style.setProperty('--opacity', random(.42,.82).toFixed(2));
-      p.style.setProperty('--drift1', random(-60,60)+'px'); p.style.setProperty('--drift2', random(-80,80)+'px');
-      p.style.setProperty('--drift3', random(-70,80)+'px'); p.style.setProperty('--drift4', random(-90,90)+'px');
-      p.style.setProperty('--rotation', random(-30,30)+'deg');
-      p.innerHTML = '<span class="petal-shape">'+symbols[i%symbols.length]+'</span><span class="petal-heart">♥</span>';
+      const p = document.createElement('span');
+      p.className = 'falling-petal';
+      const size = Math.round(random(18, 32));
+      const duration = random(8, 13.5).toFixed(2);
+      const delay = random(-13, 0).toFixed(2);
+      const rotStart = Math.round(random(-40, 40));
+      p.style.left = random(0, 96).toFixed(1) + '%';
+      p.style.setProperty('--size', size + 'px');
+      p.style.setProperty('--duration', duration + 's');
+      p.style.setProperty('--delay', delay + 's');
+      p.style.setProperty('--opacity', random(0.76, 0.96).toFixed(2));
+      p.style.setProperty('--drift1', Math.round(random(-38, 38)) + 'px');
+      p.style.setProperty('--drift2', Math.round(random(-52, 52)) + 'px');
+      p.style.setProperty('--drift3', Math.round(random(-44, 44)) + 'px');
+      p.style.setProperty('--rot-start', rotStart + 'deg');
+      p.style.setProperty('--rot-mid1', (rotStart + Math.round(random(70, 140))) + 'deg');
+      p.style.setProperty('--rot-mid2', (rotStart + Math.round(random(170, 260))) + 'deg');
+      p.style.setProperty('--rot-end', (rotStart + Math.round(random(280, 390))) + 'deg');
+      p.innerHTML = motifs[i % motifs.length];
       frag.appendChild(p);
     }
     layer.appendChild(frag);
@@ -919,7 +943,7 @@ body { overflow-x:hidden; overflow-y:auto; }
     createPetalsOnce();
     requestAnimationFrame(function(){
       intro.classList.add('unlocked');
-      setTimeout(function(){ intro.classList.add('start-animation'); }, 220);
+      setTimeout(function(){ intro.classList.add('start-animation'); }, 180);
     });
   }
 
@@ -982,29 +1006,6 @@ body { overflow-x:hidden; overflow-y:auto; }
       setTimeout(function(){ intro.classList.add('exit'); }, 120);
     }, {passive:true});
   }
-
-  const lines=['তোমার সাথে কাটানো প্রতিটা','মুহূর্ত এক একটা গল্প'];
-  const line1=document.getElementById('line1');
-  const line2=document.getElementById('line2');
-  function revealLine(text,target,startIndex){
-    let parts;
-    if(typeof Intl!=='undefined' && Intl.Segmenter){
-      const seg=new Intl.Segmenter('bn',{granularity:'grapheme'});
-      parts=[...seg.segment(text)].map(x=>x.segment);
-    }else parts=Array.from(text);
-    const frag=document.createDocumentFragment();
-    parts.forEach(function(ch,i){
-      const span=document.createElement('span'); span.className='char';
-      span.textContent=ch===' '?'\u00A0':ch;
-      span.style.animationDelay=(650+(startIndex+i)*42)+'ms';
-      frag.appendChild(span);
-    });
-    target.appendChild(frag);
-    return parts.length;
-  }
-  const n1=revealLine(lines[0],line1,0);
-  revealLine(lines[1],line2,n1+1);
-  const mh=document.createElement('span'); mh.className='message-heart'; mh.textContent='♡'; line2.appendChild(mh);
 
   document.addEventListener('contextmenu',function(e){ if(e.target.closest('.intro')) e.preventDefault(); });
 })();

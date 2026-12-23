@@ -912,9 +912,103 @@ safeClick('slideshow-btn', () => {
 });
 safeClick('close-modal-btn', () => {
     closeFullscreen();
-    if (history.state && history.state.modal) history.back();
+    if (history.state && history.state.modal) {
+        suppressNextPop = true;
+        history.back();
+    }
 });
-window.addEventListener('popstate', () => { closeFullscreen(); });
+
+let lastBackTime = 0;
+let suppressNextPop = false;
+
+function exitDeleteMode() {
+    document.body.classList.remove('delete-mode');
+    navDelete?.classList.remove('danger', 'active');
+    selectedForDelete = [];
+    updateBulkBar();
+    document.querySelectorAll('.img-wrapper.selected').forEach(el => el.classList.remove('selected'));
+    document.getElementById('nav-home')?.classList.toggle('active', !showFavsOnly);
+    document.getElementById('nav-favs')?.classList.toggle('active', showFavsOnly);
+}
+
+function goToGalleryHome() {
+    document.body.classList.remove('delete-mode');
+    showFavsOnly = false;
+    navDelete?.classList.remove('danger', 'active');
+    document.getElementById('nav-favs')?.classList.remove('active');
+    document.getElementById('nav-home')?.classList.add('active');
+    selectedForDelete = [];
+    updateBulkBar();
+    renderGallery(false);
+}
+
+function ensureGalleryHistoryGuard() {
+    try {
+        if (!history.state || !history.state.appGuard) {
+            history.pushState({ appGuard: true }, '');
+        }
+    } catch (e) {}
+}
+
+function handleBackNavigation(fromPopState = false) {
+    // 1. Fullscreen viewer / slideshow -> back to Gallery
+    if (viewerModal && viewerModal.classList.contains('active')) {
+        closeFullscreen();
+        if (!fromPopState && history.state && history.state.modal) {
+            suppressNextPop = true;
+            history.back();
+        }
+        return true;
+    }
+    // 2. Select / Delete mode -> back to normal Gallery
+    if (document.body.classList.contains('delete-mode')) {
+        exitDeleteMode();
+        if (!fromPopState) ensureGalleryHistoryGuard();
+        return true;
+    }
+    // 3. Favorites view -> back to Home Gallery
+    if (showFavsOnly) {
+        goToGalleryHome();
+        if (!fromPopState) ensureGalleryHistoryGuard();
+        return true;
+    }
+    // 4. Already on Gallery Home -> require double-back within 2s to exit
+    const galleryScreen = document.getElementById('gallery-screen');
+    if (galleryScreen && galleryScreen.classList.contains('active-screen')) {
+        const now = Date.now();
+        if (now - lastBackTime > 2000) {
+            lastBackTime = now;
+            showToast('আবার ব্যাক চাপলে বের হবে');
+            try { history.pushState({ appGuard: true }, ''); } catch (e) {}
+            return true;
+        }
+    }
+    return false;
+}
+
+window.addEventListener('popstate', () => {
+    if (suppressNextPop) {
+        suppressNextPop = false;
+        return;
+    }
+    handleBackNavigation(true);
+});
+
+// Hook Capacitor Android native back button when running inside APK
+try {
+    const capApp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+    if (capApp && typeof capApp.addListener === 'function') {
+        capApp.addListener('backButton', () => {
+            const handled = handleBackNavigation(false);
+            if (!handled && typeof capApp.exitApp === 'function') {
+                capApp.exitApp();
+            }
+        });
+    }
+} catch (e) {}
+
+// Seed initial guard entry so single Back stays safely in Gallery
+ensureGalleryHistoryGuard();
 
 safeClick('viewer-prev-btn', () => {
     if (!allImageKeys.length) return;
@@ -1097,7 +1191,7 @@ document.addEventListener('keydown', (e) => {
     if (!viewerModal?.classList.contains('active')) return;
     if (e.key === 'Escape') {
         closeFullscreen();
-        if (history.state && history.state.modal) history.back();
+        if (history.state && history.state.modal) { suppressNextPop = true; history.back(); }
     } else if (e.key === 'ArrowRight') {
         showSlide(currentSlide + 1, isSlideshowPlaying);
     } else if (e.key === 'ArrowLeft') {
@@ -1147,13 +1241,33 @@ safeClick('layout-toggle', () => {
 
 const navDelete = document.getElementById('nav-delete');
 safeClick('nav-delete', () => {
-    document.body.classList.toggle('delete-mode'); const isDeleteMode = document.body.classList.contains('delete-mode');
-    if(navDelete) { navDelete.classList.toggle('danger', isDeleteMode); navDelete.classList.toggle('active', isDeleteMode); }
-    selectedForDelete = []; updateBulkBar(); document.querySelectorAll('.img-wrapper.selected').forEach(el => el.classList.remove('selected'));
-    if (isDeleteMode) { document.getElementById('nav-home')?.classList.remove('active'); document.getElementById('nav-favs')?.classList.remove('active'); } else { document.getElementById('nav-home')?.classList.toggle('active', !showFavsOnly); document.getElementById('nav-favs')?.classList.toggle('active', showFavsOnly); }
+    document.body.classList.toggle('delete-mode');
+    const isDeleteMode = document.body.classList.contains('delete-mode');
+    if (navDelete) { navDelete.classList.toggle('danger', isDeleteMode); navDelete.classList.toggle('active', isDeleteMode); }
+    selectedForDelete = []; updateBulkBar();
+    document.querySelectorAll('.img-wrapper.selected').forEach(el => el.classList.remove('selected'));
+    if (isDeleteMode) {
+        document.getElementById('nav-home')?.classList.remove('active');
+        document.getElementById('nav-favs')?.classList.remove('active');
+        try { history.pushState({ view: 'select', appGuard: true }, ''); } catch (e) {}
+    } else {
+        document.getElementById('nav-home')?.classList.toggle('active', !showFavsOnly);
+        document.getElementById('nav-favs')?.classList.toggle('active', showFavsOnly);
+    }
 });
-safeClick('nav-home', () => { document.body.classList.remove('delete-mode'); showFavsOnly = false; navDelete?.classList.remove('danger', 'active'); document.getElementById('nav-favs')?.classList.remove('active'); document.getElementById('nav-home')?.classList.add('active'); selectedForDelete = []; updateBulkBar(); renderGallery(false); });
-safeClick('nav-favs', () => { document.body.classList.remove('delete-mode'); showFavsOnly = true; navDelete?.classList.remove('danger', 'active'); document.getElementById('nav-home')?.classList.remove('active'); document.getElementById('nav-favs')?.classList.add('active'); selectedForDelete = []; updateBulkBar(); renderGallery(false); });
+safeClick('nav-home', () => { goToGalleryHome(); });
+safeClick('nav-favs', () => {
+    document.body.classList.remove('delete-mode');
+    showFavsOnly = true;
+    navDelete?.classList.remove('danger', 'active');
+    document.getElementById('nav-home')?.classList.remove('active');
+    document.getElementById('nav-favs')?.classList.add('active');
+    selectedForDelete = []; updateBulkBar(); renderGallery(false);
+    try { history.pushState({ view: 'favs', appGuard: true }, ''); } catch (e) {}
+});
+safeClick('nav-admin', () => {
+    try { sessionStorage.setItem('skipLock', 'true'); } catch (e) {}
+});
 
 if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(err => console.log('SW failed:', err)); }
 
