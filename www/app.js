@@ -157,7 +157,161 @@ document.getElementById('image-upload-input')?.addEventListener('change', async 
     } finally { document.body.classList.remove('uploading'); e.target.value = ''; }
 });
 
+const IMAGE_CACHE_NAME = 'gallery-permanent-cache-v2';
+const CACHED_LIST_KEY = 'cachedImageList';
+const CACHED_RATIOS_KEY = 'cachedImageRatios';
+const TRANSPARENT_PX = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1 1%22%3E%3C/svg%3E';
+
 let rawImageKeys = [];
+const cardCache = new Map();
+const blobUrlCache = new Map();
+const inFlightLoads = new Map();
+let ratioSaveTimer = null;
+
+try {
+    const savedList = JSON.parse(localStorage.getItem(CACHED_LIST_KEY));
+    if (Array.isArray(savedList)) rawImageKeys = savedList;
+} catch (e) {}
+
+try {
+    const savedRatios = JSON.parse(localStorage.getItem(CACHED_RATIOS_KEY));
+    if (savedRatios && typeof savedRatios === 'object') {
+        Object.entries(savedRatios).forEach(([k, v]) => {
+            if (typeof v === 'number' && v >= 0.4 && v <= 2.2) imageRatioCache.set(k, v);
+        });
+    }
+} catch (e) {}
+
+function persistImageList(keys) {
+    try { localStorage.setItem(CACHED_LIST_KEY, JSON.stringify(keys)); } catch (e) {}
+}
+
+function scheduleRatioSave() {
+    clearTimeout(ratioSaveTimer);
+    ratioSaveTimer = setTimeout(() => {
+        try {
+            const obj = {};
+            imageRatioCache.forEach((v, k) => { obj[k] = Number(v.toFixed(3)); });
+            localStorage.setItem(CACHED_RATIOS_KEY, JSON.stringify(obj));
+        } catch (e) {}
+    }, 600);
+}
+
+// Persistent Cache-First loader: 0 MB on repeat opens, guaranteed cached on first load even before SW claims page
+async function resolveImageUrl(key) {
+    if (blobUrlCache.has(key)) return blobUrlCache.get(key);
+    if (inFlightLoads.has(key)) return inFlightLoads.get(key);
+
+    const url = imageUrlForKey(key);
+    const task = (async () => {
+        if ('caches' in window) {
+            try {
+                const cache = await caches.open(IMAGE_CACHE_NAME);
+                const cached = await cache.match(url, { ignoreVary: true });
+                if (cached) {
+                    const blob = await cached.blob();
+                    const objUrl = URL.createObjectURL(blob);
+                    blobUrlCache.set(key, objUrl);
+                    return objUrl;
+                }
+                const res = await fetch(url);
+                if (res && (res.ok || res.status === 200)) {
+                    cache.put(url, res.clone()).catch(() => {});
+                    const blob = await res.blob();
+                    const objUrl = URL.createObjectURL(blob);
+                    blobUrlCache.set(key, objUrl);
+                    return objUrl;
+                }
+            } catch (err) {
+                // Fallback to direct URL (handled by Service Worker if active)
+            }
+        }
+        return url;
+    })().finally(() => {
+        inFlightLoads.delete(key);
+    });
+
+    inFlightLoads.set(key, task);
+    return task;
+}
+
+async function deleteKeysFromCache(keys) {
+    keys.forEach(k => {
+        cardCache.delete(k);
+        imageRatioCache.delete(k);
+        if (blobUrlCache.has(k)) {
+            try { URL.revokeObjectURL(blobUrlCache.get(k)); } catch (e) {}
+            blobUrlCache.delete(k);
+        }
+    });
+    scheduleRatioSave();
+    if ('caches' in window) {
+        try {
+            const cache = await caches.open(IMAGE_CACHE_NAME);
+            await Promise.all(keys.map(k => cache.delete(imageUrlForKey(k))));
+        } catch (e) {}
+    }
+}
+
+function loadCardImage(wrap) {
+    if (!wrap || wrap.dataset.loadState === 'loading' || wrap.dataset.loadState === 'loaded') return;
+    const key = wrap.dataset.key;
+    const imgEl = wrap.querySelector('img');
+    if (!key || !imgEl) return;
+
+    wrap.dataset.loadState = 'loading';
+    wrap.classList.add('is-loading');
+
+    const finish = () => {
+        if (imgEl.naturalWidth > 0 && imgEl.naturalHeight > 0) {
+            const hadRatio = imageRatioCache.has(key);
+            const ratio = Math.max(0.55, Math.min(1.85, imgEl.naturalHeight / imgEl.naturalWidth));
+            imageRatioCache.set(key, ratio);
+            wrap.style.setProperty('--card-ratio', `${imgEl.naturalWidth} / ${imgEl.naturalHeight}`);
+            scheduleRatioSave();
+            if (!hadRatio && layouts[layoutIdx] === 'grid-masonry') {
+                scheduleMasonryRebalance();
+            }
+        }
+        wrap.dataset.loadState = 'loaded';
+        wrap.classList.remove('is-loading');
+        wrap.classList.add('loaded');
+    };
+
+    resolveImageUrl(key).then(resolvedSrc => {
+        imgEl.onload = finish;
+        imgEl.onerror = () => {
+            wrap.dataset.loadState = 'error';
+            wrap.classList.remove('is-loading');
+            wrap.classList.add('loaded');
+        };
+        imgEl.src = resolvedSrc;
+        if (imgEl.complete && imgEl.naturalWidth > 0) finish();
+    }).catch(() => {
+        imgEl.src = imageUrlForKey(key);
+        imgEl.onload = finish;
+        imgEl.onerror = () => {
+            wrap.dataset.loadState = 'error';
+            wrap.classList.remove('is-loading');
+            wrap.classList.add('loaded');
+        };
+    });
+}
+
+// Strict viewport-only lazy loader: loads ONLY visible photos + tiny 80px scroll buffer
+const imageObserver = ('IntersectionObserver' in window)
+    ? new IntersectionObserver((entries) => {
+        for (let i = 0; i < entries.length; i++) {
+            const entry = entries[i];
+            if (entry.isIntersecting) {
+                const wrap = entry.target;
+                imageObserver.unobserve(wrap);
+                loadCardImage(wrap);
+            }
+        }
+    }, { rootMargin: '80px 0px', threshold: 0.01 })
+    : null;
+
 function sortImageKeys(keys) {
     const keySet = new Set(keys); const favs = favorites.filter(k => keySet.has(k)); const favSet = new Set(favs); const normal = keys.filter(k => !favSet.has(k));
     return showFavsOnly ? favs : [...favs, ...normal];
@@ -205,7 +359,7 @@ function scheduleMasonryRebalance() {
         const byOrder = cards.sort((a, b) => Number(a.dataset.order) - Number(b.dataset.order));
         byOrder.forEach(card => {
             const key = card.dataset.key;
-            const ratio = imageRatioCache.get(key) || 1.15;
+            const ratio = imageRatioCache.get(key) || 1.25;
             let shortestIdx = 0;
             for (let i = 1; i < colHeights.length; i++) {
                 if (colHeights[i] < colHeights[shortestIdx]) shortestIdx = i;
@@ -219,63 +373,97 @@ function scheduleMasonryRebalance() {
 
 const FAV_HEART_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>';
 
-function createImageCard(key, animate = false, index = 0) {
-    const isFav = favorites.includes(key); const isSelected = selectedForDelete.includes(key);
-    const wrap = document.createElement('div');
+function syncCardMeta(wrap, key, index) {
+    const isFav = favorites.includes(key);
+    const isSelected = selectedForDelete.includes(key);
+    wrap.dataset.order = String(index);
+    wrap.classList.toggle('selected', isSelected);
+
+    const existingBadge = wrap.querySelector('.fav-badge');
+    if (isFav && !existingBadge) {
+        const badge = document.createElement('div');
+        badge.className = 'fav-badge';
+        badge.setAttribute('aria-label', 'Favorite');
+        badge.innerHTML = FAV_HEART_SVG;
+        wrap.appendChild(badge);
+    } else if (!isFav && existingBadge) {
+        existingBadge.remove();
+    }
+}
+
+function getOrCreateImageCard(key, animate = false, index = 0) {
+    let wrap = cardCache.get(key);
+    if (wrap) {
+        syncCardMeta(wrap, key, index);
+        wrap.classList.remove('gallery-enter');
+        if (imageObserver && wrap.dataset.loadState !== 'loaded' && wrap.dataset.loadState !== 'loading') {
+            imageObserver.observe(wrap);
+        }
+        return wrap;
+    }
+
+    const isFav = favorites.includes(key);
+    const isSelected = selectedForDelete.includes(key);
+    wrap = document.createElement('div');
     wrap.className = `img-wrapper ${isSelected ? 'selected' : ''}`;
     wrap.dataset.key = key;
     wrap.dataset.order = String(index);
-    if (animate) {
-        wrap.style.setProperty('--card-delay', `${Math.min(index * 18, 180)}ms`);
+    wrap.dataset.loadState = 'idle';
+
+    const cachedRatio = imageRatioCache.get(key);
+    if (cachedRatio) {
+        wrap.style.setProperty('--card-ratio', `1 / ${cachedRatio}`);
+    }
+    if (animate && index < 10) {
+        wrap.style.setProperty('--card-delay', `${index * 18}ms`);
         wrap.classList.add('gallery-enter');
     }
-    const src = imageUrlForKey(key);
-    wrap.innerHTML = `<img src="${src}" loading="lazy" decoding="async" draggable="false" alt="Memory ${index + 1}">${isFav ? `<div class="fav-badge" aria-label="Favorite">${FAV_HEART_SVG}</div>` : ''}<div class="select-check" aria-hidden="true">✓</div>`;
 
-    const imgEl = wrap.querySelector('img');
-    const markLoaded = () => {
-        if (imgEl.naturalWidth > 0 && imgEl.naturalHeight > 0) {
-            const hadRatio = imageRatioCache.has(key);
-            const ratio = Math.max(0.55, Math.min(1.85, imgEl.naturalHeight / imgEl.naturalWidth));
-            imageRatioCache.set(key, ratio);
-            if (!hadRatio && layouts[layoutIdx] === 'grid-masonry') {
-                scheduleMasonryRebalance();
-            }
-        }
-        wrap.classList.add('loaded');
-    };
-    if (imgEl.complete && imgEl.naturalWidth > 0) {
-        markLoaded();
-    } else {
-        imgEl.addEventListener('load', markLoaded, { once: true });
-        imgEl.addEventListener('error', () => wrap.classList.add('loaded'), { once: true });
-    }
+    wrap.innerHTML = `<img src="${TRANSPARENT_PX}" decoding="async" draggable="false" alt="Memory ${index + 1}">${isFav ? `<div class="fav-badge" aria-label="Favorite">${FAV_HEART_SVG}</div>` : ''}<div class="select-check" aria-hidden="true">✓</div>`;
 
     let pressTimer = null, longPressed = false, pressStartX = 0, pressStartY = 0;
     const clearPress = () => { if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; } };
 
     wrap.addEventListener('pointerdown', (event) => {
-        if (event.pointerType === 'mouse' && event.button !== 0) return; if (document.body.classList.contains('delete-mode')) return;
+        if (event.pointerType === 'mouse' && event.button !== 0) return;
+        if (document.body.classList.contains('delete-mode')) return;
         longPressed = false; pressStartX = event.clientX; pressStartY = event.clientY; clearPress();
         pressTimer = setTimeout(() => { longPressed = true; toggleFavorite(key, wrap); }, 550);
     }, { passive: true });
-    wrap.addEventListener('pointermove', (event) => { if (!pressTimer) return; if (Math.hypot(event.clientX - pressStartX, event.clientY - pressStartY) > 12) clearPress(); }, { passive: true });
+    wrap.addEventListener('pointermove', (event) => {
+        if (!pressTimer) return;
+        if (Math.hypot(event.clientX - pressStartX, event.clientY - pressStartY) > 12) clearPress();
+    }, { passive: true });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(type => wrap.addEventListener(type, clearPress, { passive: true }));
     wrap.addEventListener('click', (event) => {
         if (document.body.classList.contains('delete-mode')) {
-            if (selectedForDelete.includes(key)) { selectedForDelete = selectedForDelete.filter(k => k !== key); wrap.classList.remove('selected'); } else { selectedForDelete.push(key); wrap.classList.add('selected'); }
-            updateBulkBar(); return;
+            if (selectedForDelete.includes(key)) {
+                selectedForDelete = selectedForDelete.filter(k => k !== key);
+                wrap.classList.remove('selected');
+            } else {
+                selectedForDelete.push(key);
+                wrap.classList.add('selected');
+            }
+            updateBulkBar();
+            return;
         }
         if (longPressed) { longPressed = false; event.preventDefault(); event.stopPropagation(); return; }
         const liveIdx = allImageKeys.indexOf(key);
         openViewerAt(liveIdx >= 0 ? liveIdx : index, false);
     });
+
+    cardCache.set(key, wrap);
+    if (imageObserver) {
+        imageObserver.observe(wrap);
+    } else {
+        loadCardImage(wrap);
+    }
     return wrap;
 }
 
 function renderGallery(animate = false) {
     if (!galleryContainer) return;
-    let imgArray = sortImageKeys(rawImageKeys); galleryContainer.innerHTML = '';
+    const imgArray = sortImageKeys(rawImageKeys);
     updateGalleryCount(imgArray.length);
     if (!imgArray.length) {
         const emptyIcon = showFavsOnly
@@ -288,6 +476,7 @@ function renderGallery(animate = false) {
     allImageKeys = imgArray.slice();
     const currentLayout = layouts[layoutIdx];
     const isMasonry = currentLayout === 'grid-masonry';
+    const outerFrag = document.createDocumentFragment();
 
     if (isMasonry) {
         const colCount = getMasonryColumnCount();
@@ -295,25 +484,26 @@ function renderGallery(animate = false) {
         const columns = Array.from({ length: colCount }, () => {
             const col = document.createElement('div');
             col.className = 'masonry-column';
-            galleryContainer.appendChild(col);
+            outerFrag.appendChild(col);
             return col;
         });
         const colHeights = new Array(colCount).fill(0);
         imgArray.forEach((key, index) => {
-            const ratio = imageRatioCache.get(key) || 1.15;
+            const ratio = imageRatioCache.get(key) || 1.25;
             let shortestIdx = 0;
             for (let i = 1; i < colCount; i++) {
                 if (colHeights[i] < colHeights[shortestIdx]) shortestIdx = i;
             }
-            columns[shortestIdx].appendChild(createImageCard(key, animate, index));
+            columns[shortestIdx].appendChild(getOrCreateImageCard(key, animate, index));
             colHeights[shortestIdx] += ratio + 0.06;
         });
         balanceMasonryTail(columns, colHeights);
     } else {
-        const frag = document.createDocumentFragment();
-        imgArray.forEach((key, index) => frag.appendChild(createImageCard(key, animate, index)));
-        galleryContainer.appendChild(frag);
+        imgArray.forEach((key, index) => outerFrag.appendChild(getOrCreateImageCard(key, animate, index)));
     }
+
+    galleryContainer.textContent = '';
+    galleryContainer.appendChild(outerFrag);
 }
 
 window.addEventListener('resize', () => {
@@ -328,23 +518,40 @@ window.addEventListener('resize', () => {
     }
 }, { passive: true });
 
+function arraysEqual(a, b) {
+    if (a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+    return true;
+}
+
 async function loadImages() {
     if (!galleryContainer) return;
-    galleryContainer.classList.add('gallery-loading');
-    if (!rawImageKeys.length) {
+
+    // 1. Instant offline-first render from saved key list (0ms wait)
+    const hadCachedList = rawImageKeys.length > 0;
+    if (hadCachedList) {
+        renderGallery(false);
+    } else {
         galleryContainer.innerHTML = '<div class="loading-text"><div class="state-spinner"></div><span>Loading memories…</span></div>';
     }
+
+    // 2. Sync image list quietly in background; re-render ONLY if keys changed
     try {
         const res = await fetch(`${WORKER_URL}/api/images`, { cache: 'no-store' });
         if (!res.ok) throw new Error('Failed');
         const data = await res.json();
-        rawImageKeys = Array.isArray(data.images) ? data.images : [];
-        renderGallery(true);
+        const freshKeys = Array.isArray(data.images) ? data.images : [];
+        const changed = !arraysEqual(rawImageKeys, freshKeys);
+        rawImageKeys = freshKeys;
+        persistImageList(freshKeys);
+        if (!hadCachedList || changed) {
+            renderGallery(!hadCachedList);
+        }
     } catch (err) {
-        galleryContainer.innerHTML = '<div class="loading-text"><span>Could not load photos.</span></div>';
-        updateGalleryCount(0);
-    } finally {
-        galleryContainer.classList.remove('gallery-loading');
+        if (!hadCachedList) {
+            galleryContainer.innerHTML = '<div class="loading-text"><span>Could not load photos.</span></div>';
+            updateGalleryCount(0);
+        }
     }
 }
 
@@ -356,10 +563,17 @@ if (document.getElementById('gallery-screen')?.classList.contains('active-screen
 function updateBulkBar() { const bar = document.getElementById('bulk-action-bar'); document.getElementById('bulk-count').innerText = `${selectedForDelete.length} selected`; if(selectedForDelete.length > 0) bar.classList.add('active'); else bar.classList.remove('active'); }
 safeClick('bulk-delete-btn', async () => {
     if(!confirm(`Delete ${selectedForDelete.length} photos permanently?`)) return;
+    const toDelete = selectedForDelete.slice();
     galleryContainer.innerHTML = '<div class="loading-text"><div class="state-spinner"></div><span>Deleting…</span></div>'; document.getElementById('bulk-action-bar').classList.remove('active');
     try {
-        await fetch(`${WORKER_URL}/api/admin/files/bulk`, { method: 'DELETE', headers: { 'X-Admin-Password': ADMIN_PASS, 'Content-Type': 'application/json' }, body: JSON.stringify({ keys: selectedForDelete }) });
-        favorites = favorites.filter(k => !selectedForDelete.includes(k)); rawImageKeys = rawImageKeys.filter(k => !selectedForDelete.includes(k)); saveFavorites(); selectedForDelete = []; renderGallery(true);
+        await fetch(`${WORKER_URL}/api/admin/files/bulk`, { method: 'DELETE', headers: { 'X-Admin-Password': ADMIN_PASS, 'Content-Type': 'application/json' }, body: JSON.stringify({ keys: toDelete }) });
+        favorites = favorites.filter(k => !toDelete.includes(k));
+        rawImageKeys = rawImageKeys.filter(k => !toDelete.includes(k));
+        saveFavorites();
+        persistImageList(rawImageKeys);
+        deleteKeysFromCache(toDelete);
+        selectedForDelete = [];
+        renderGallery(false);
     } catch(err) { alert('Failed'); loadImages(); }
 });
 
@@ -480,8 +694,7 @@ function resetZoom(smooth = true) {
 
 function preloadImageKey(key) {
     if (!key) return;
-    const img = new Image();
-    img.src = imageUrlForKey(key);
+    resolveImageUrl(key).catch(() => {});
 }
 
 function updateViewerCounter() {
@@ -548,6 +761,7 @@ function startSlideshow() {
         void curImg.offsetWidth;
         curImg.classList.add('ken-burns');
     }
+    preloadImageKey(allImageKeys[(currentSlide + 1) % allImageKeys.length]);
     restartSlideshowTimer();
 }
 
@@ -564,7 +778,6 @@ function showSlide(index, fromSlideshow = false) {
     const normalized = ((index % allImageKeys.length) + allImageKeys.length) % allImageKeys.length;
     currentSlide = normalized;
     const key = allImageKeys[normalized];
-    const nextUrl = imageUrlForKey(key);
     const token = ++slideToken;
 
     updateViewerCounter();
@@ -576,31 +789,33 @@ function showSlide(index, fromSlideshow = false) {
     const incomingEl = viewerImgSlots[incomingSlot];
     if (!incomingEl || !outgoingEl) return;
 
-    const loader = new Image();
-    loader.onload = () => {
+    resolveImageUrl(key).then(resolvedUrl => {
         if (token !== slideToken) return;
-        incomingEl.src = nextUrl;
-        incomingEl.classList.remove('ken-burns');
-        if (fromSlideshow || isSlideshowPlaying) {
-            void incomingEl.offsetWidth;
-            incomingEl.classList.add('ken-burns');
-        }
-        incomingEl.classList.add('visible');
-        outgoingEl.classList.remove('visible');
-        activeSlot = incomingSlot;
-        preloadImageKey(allImageKeys[(currentSlide + 1) % allImageKeys.length]);
-        if (isSlideshowPlaying) restartSlideshowTimer();
-    };
-    loader.onerror = () => {
-        if (token !== slideToken) return;
-        if (isSlideshowPlaying) restartSlideshowTimer();
-    };
-    loader.src = nextUrl;
-
-    // Handle cached image immediately on first open
-    if (loader.complete && loader.naturalWidth > 0 && outgoingEl.src === '') {
-        loader.onload();
-    }
+        const swap = () => {
+            if (token !== slideToken) return;
+            incomingEl.classList.remove('ken-burns');
+            if (fromSlideshow || isSlideshowPlaying) {
+                void incomingEl.offsetWidth;
+                incomingEl.classList.add('ken-burns');
+            }
+            incomingEl.classList.add('visible');
+            outgoingEl.classList.remove('visible');
+            activeSlot = incomingSlot;
+            if (isSlideshowPlaying) {
+                preloadImageKey(allImageKeys[(currentSlide + 1) % allImageKeys.length]);
+                restartSlideshowTimer();
+            }
+        };
+        incomingEl.onload = swap;
+        incomingEl.onerror = () => {
+            if (token !== slideToken) return;
+            if (isSlideshowPlaying) restartSlideshowTimer();
+        };
+        incomingEl.src = resolvedUrl;
+        if (incomingEl.complete && incomingEl.naturalWidth > 0) swap();
+    }).catch(() => {
+        if (token === slideToken && isSlideshowPlaying) restartSlideshowTimer();
+    });
 }
 
 function openViewerAt(index, autoplay = false) {
@@ -613,25 +828,45 @@ function openViewerAt(index, autoplay = false) {
     updatePlayUI();
 
     currentSlide = ((index % allImageKeys.length) + allImageKeys.length) % allImageKeys.length;
-    const url = imageUrlForKey(allImageKeys[currentSlide]);
+    const key = allImageKeys[currentSlide];
+    const token = ++slideToken;
     const mainEl = viewerImgSlots[activeSlot];
     const altEl = viewerImgSlots[activeSlot === 0 ? 1 : 0];
     if (mainEl && altEl) {
         altEl.classList.remove('visible', 'ken-burns');
         altEl.src = '';
-        mainEl.src = url;
-        mainEl.classList.add('visible');
         mainEl.classList.remove('ken-burns');
-        if (isSlideshowPlaying) {
-            void mainEl.offsetWidth;
-            mainEl.classList.add('ken-burns');
+        // Immediately show already-cached blob URL if available (0ms!)
+        const instantUrl = blobUrlCache.get(key);
+        if (instantUrl) {
+            mainEl.src = instantUrl;
+            mainEl.classList.add('visible');
+            if (isSlideshowPlaying) {
+                void mainEl.offsetWidth;
+                mainEl.classList.add('ken-burns');
+            }
+        } else {
+            resolveImageUrl(key).then(resolvedUrl => {
+                if (token !== slideToken) return;
+                mainEl.src = resolvedUrl;
+                mainEl.classList.add('visible');
+                if (isSlideshowPlaying) {
+                    void mainEl.offsetWidth;
+                    mainEl.classList.add('ken-burns');
+                }
+            }).catch(() => {
+                if (token !== slideToken) return;
+                mainEl.src = imageUrlForKey(key);
+                mainEl.classList.add('visible');
+            });
         }
     }
     updateViewerCounter();
     updateViewerFavButton();
-    preloadImageKey(allImageKeys[(currentSlide + 1) % allImageKeys.length]);
-    preloadImageKey(allImageKeys[(currentSlide - 1 + allImageKeys.length) % allImageKeys.length]);
-    if (isSlideshowPlaying) restartSlideshowTimer();
+    if (isSlideshowPlaying) {
+        preloadImageKey(allImageKeys[(currentSlide + 1) % allImageKeys.length]);
+        restartSlideshowTimer();
+    }
     history.pushState({ modal: true }, '');
 }
 
@@ -884,37 +1119,30 @@ document.addEventListener('keydown', (e) => {
    THEME, LAYOUT & NAVIGATION
 ========================================================= */
 function changeTheme() {
-    const apply = () => {
-        document.body.classList.remove(...themes);
-        themeIdx = (themeIdx + 1) % themes.length;
-        document.body.classList.add(themes[themeIdx]);
-        localStorage.setItem('savedTheme', themeIdx);
-        syncMetaThemeColor();
-        showToast(`Theme: ${themeLabels[themeIdx]}`);
-    };
-    if (document.startViewTransition && !document.body.classList.contains('uploading')) {
-        document.startViewTransition(apply);
-    } else {
-        document.body.classList.add('theme-changing');
-        requestAnimationFrame(() => {
-            apply();
-            setTimeout(() => document.body.classList.remove('theme-changing'), 300);
-        });
-    }
+    document.body.classList.add('theme-changing');
+    document.body.classList.remove(...themes);
+    themeIdx = (themeIdx + 1) % themes.length;
+    document.body.classList.add(themes[themeIdx]);
+    localStorage.setItem('savedTheme', themeIdx);
+    syncMetaThemeColor();
+    showToast(`Theme: ${themeLabels[themeIdx]}`);
+    requestAnimationFrame(() => {
+        requestAnimationFrame(() => document.body.classList.remove('theme-changing'));
+    });
 }
 safeClick('theme-toggle', changeTheme);
 
 safeClick('layout-toggle', () => {
     if (!galleryContainer) return;
-    galleryContainer.classList.add('layout-changing');
     layoutIdx = (layoutIdx + 1) % layouts.length;
     localStorage.setItem('savedLayout', layoutIdx);
     showToast(`Grid: ${layoutLabels[layoutIdx]}`);
-    setTimeout(() => {
-        galleryContainer.className = layouts[layoutIdx];
-        renderGallery(true);
+    galleryContainer.classList.add('layout-changing');
+    requestAnimationFrame(() => {
+        galleryContainer.className = `${layouts[layoutIdx]} layout-changing`;
+        renderGallery(false);
         requestAnimationFrame(() => galleryContainer.classList.remove('layout-changing'));
-    }, 150);
+    });
 });
 
 const navDelete = document.getElementById('nav-delete');
@@ -924,21 +1152,54 @@ safeClick('nav-delete', () => {
     selectedForDelete = []; updateBulkBar(); document.querySelectorAll('.img-wrapper.selected').forEach(el => el.classList.remove('selected'));
     if (isDeleteMode) { document.getElementById('nav-home')?.classList.remove('active'); document.getElementById('nav-favs')?.classList.remove('active'); } else { document.getElementById('nav-home')?.classList.toggle('active', !showFavsOnly); document.getElementById('nav-favs')?.classList.toggle('active', showFavsOnly); }
 });
-safeClick('nav-home', () => { document.body.classList.remove('delete-mode'); showFavsOnly = false; navDelete?.classList.remove('danger', 'active'); document.getElementById('nav-favs')?.classList.remove('active'); document.getElementById('nav-home')?.classList.add('active'); selectedForDelete = []; updateBulkBar(); renderGallery(true); });
-safeClick('nav-favs', () => { document.body.classList.remove('delete-mode'); showFavsOnly = true; navDelete?.classList.remove('danger', 'active'); document.getElementById('nav-home')?.classList.remove('active'); document.getElementById('nav-favs')?.classList.add('active'); selectedForDelete = []; updateBulkBar(); renderGallery(true); });
+safeClick('nav-home', () => { document.body.classList.remove('delete-mode'); showFavsOnly = false; navDelete?.classList.remove('danger', 'active'); document.getElementById('nav-favs')?.classList.remove('active'); document.getElementById('nav-home')?.classList.add('active'); selectedForDelete = []; updateBulkBar(); renderGallery(false); });
+safeClick('nav-favs', () => { document.body.classList.remove('delete-mode'); showFavsOnly = true; navDelete?.classList.remove('danger', 'active'); document.getElementById('nav-home')?.classList.remove('active'); document.getElementById('nav-favs')?.classList.add('active'); selectedForDelete = []; updateBulkBar(); renderGallery(false); });
 
-if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(err => console.log('SW failed:', err))); }
+if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(err => console.log('SW failed:', err)); }
 
 (function initTouchEffect() {
-    const canvas = document.createElement('canvas'); canvas.id = 'magic-touch-canvas'; canvas.style.position = 'fixed'; canvas.style.top = '0'; canvas.style.left = '0'; canvas.style.width = '100vw'; canvas.style.height = '100vh'; canvas.style.pointerEvents = 'none'; canvas.style.zIndex = '9999'; document.body.appendChild(canvas);
-    const ctx = canvas.getContext('2d'); let w = canvas.width = window.innerWidth, h = canvas.height = window.innerHeight; window.addEventListener('resize', () => { w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; }, { passive: true });
-    const particles = []; const colors = ['#ff4f81', '#ff9dd0', '#ffffff', '#ffdce8'];
+    const canvas = document.createElement('canvas');
+    canvas.id = 'magic-touch-canvas';
+    canvas.style.cssText = 'position:fixed;top:0;left:0;width:100vw;height:100vh;pointer-events:none;z-index:9999;';
+    document.body.appendChild(canvas);
+    const ctx = canvas.getContext('2d');
+    let w = canvas.width = window.innerWidth, h = canvas.height = window.innerHeight;
+    window.addEventListener('resize', () => { w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; }, { passive: true });
+    const particles = [];
+    const colors = ['#ff4f81', '#ff9dd0', '#ffffff', '#ffdce8'];
+    const MAX_PARTICLES = 48;
+    let rafId = null;
+
     class Particle {
-        constructor(x, y) { this.x = x; this.y = y; this.size = Math.random() * 3 + 1.5; this.speedX = Math.random() * 2 - 1; this.speedY = Math.random() * -1.5 - 0.5; this.color = colors[Math.floor(Math.random() * colors.length)]; this.life = 1; this.decay = Math.random() * 0.02 + 0.015; this.isHeart = Math.random() > 0.75; }
+        constructor(x, y) { this.x = x; this.y = y; this.size = Math.random() * 3 + 1.5; this.speedX = Math.random() * 2 - 1; this.speedY = Math.random() * -1.5 - 0.5; this.color = colors[Math.floor(Math.random() * colors.length)]; this.life = 1; this.decay = Math.random() * 0.025 + 0.02; this.isHeart = Math.random() > 0.78; }
         update() { this.x += this.speedX; this.y += this.speedY; this.life -= this.decay; this.size *= 0.95; }
         draw() { ctx.globalAlpha = Math.max(0, this.life); if (this.isHeart) { ctx.fillStyle = this.color; ctx.font = `${this.size * 3.5}px Arial`; ctx.fillText('❤', this.x, this.y); } else { ctx.fillStyle = this.color; ctx.beginPath(); ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2); ctx.fill(); } }
     }
-    function animate() { ctx.clearRect(0, 0, w, h); for (let i = particles.length - 1; i >= 0; i--) { particles[i].update(); particles[i].draw(); if (particles[i].life <= 0 || particles[i].size <= 0.1) particles.splice(i, 1); } requestAnimationFrame(animate); } animate();
-    const addParticles = (x, y, count = 1) => { for(let i=0; i<count; i++) particles.push(new Particle(x, y)); };
-    window.addEventListener('pointermove', (e) => addParticles(e.clientX, e.clientY, 1), { passive: true }); window.addEventListener('pointerdown', (e) => addParticles(e.clientX, e.clientY, 6), { passive: true });
+    function animate() {
+        ctx.clearRect(0, 0, w, h);
+        for (let i = particles.length - 1; i >= 0; i--) {
+            particles[i].update();
+            particles[i].draw();
+            if (particles[i].life <= 0 || particles[i].size <= 0.1) particles.splice(i, 1);
+        }
+        if (particles.length > 0) {
+            rafId = requestAnimationFrame(animate);
+        } else {
+            ctx.clearRect(0, 0, w, h);
+            rafId = null;
+        }
+    }
+    const isLockVisible = () => {
+        const lockEl = document.getElementById('pinLock');
+        return lockEl && lockEl.style.display !== 'none' && !lockEl.classList.contains('hidden');
+    };
+    const addParticles = (x, y, count = 1) => {
+        if (isLockVisible()) return;
+        for (let i = 0; i < count && particles.length < MAX_PARTICLES; i++) {
+            particles.push(new Particle(x, y));
+        }
+        if (!rafId && particles.length > 0) rafId = requestAnimationFrame(animate);
+    };
+    window.addEventListener('pointermove', (e) => { if (e.pointerType !== 'touch' || particles.length < 20) addParticles(e.clientX, e.clientY, 1); }, { passive: true });
+    window.addEventListener('pointerdown', (e) => addParticles(e.clientX, e.clientY, 4), { passive: true });
 })();

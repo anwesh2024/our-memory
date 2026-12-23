@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" id="meta-theme-color" content="#faf6f7">
 <title>Our Gallery</title>
-<link rel="stylesheet" href="style.css?v=7.0">
+<link rel="stylesheet" href="style.css?v=8.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -51,9 +51,10 @@
       isolation: isolate;
       background: #efb3c7;
       color: var(--white);
-      transform: scale(1.025);
-      filter: blur(4px);
-      transition: transform .95s cubic-bezier(.22,.75,.2,1), filter .95s cubic-bezier(.22,.75,.2,1);
+      visibility: hidden;
+      opacity: 0;
+      transform: scale(1.02);
+      transition: opacity .45s ease, transform .6s cubic-bezier(.22,.75,.2,1);
     }
 
     /* Soft light wash revealed as the PIN lock opens */
@@ -66,17 +67,18 @@
       opacity: 1;
       background: radial-gradient(circle at 50% 46%, rgba(255,255,255,.72) 0%, rgba(255,190,215,.34) 25%, rgba(255,120,175,.10) 48%, transparent 70%);
       transform: scale(.82);
-      transition: opacity .9s ease, transform 1s cubic-bezier(.22,.75,.2,1);
+      transition: opacity .7s ease, transform .8s cubic-bezier(.22,.75,.2,1);
     }
 
     .intro.unlocked {
+      visibility: visible;
+      opacity: 1;
       transform: scale(1);
-      filter: blur(0);
     }
 
     .intro.unlocked::after {
       opacity: 0;
-      transform: scale(1.28);
+      transform: scale(1.24);
     }
 
     /* Background image */
@@ -90,6 +92,10 @@
       z-index: -5;
       transform: scale(1.035);
       filter: saturate(0.92) contrast(0.96);
+      animation: none;
+    }
+
+    .intro.unlocked .background {
       animation: slowZoom 14s ease-in-out infinite alternate;
     }
 
@@ -130,10 +136,9 @@
       transform: translate(-50%, -50%);
       background: radial-gradient(
         ellipse,
-        rgba(255, 190, 214, 0.18),
+        rgba(255, 190, 214, 0.20),
         transparent 68%
       );
-      filter: blur(28px);
       z-index: -2;
       pointer-events: none;
     }
@@ -626,33 +631,29 @@
   
 
 /* =========================
-   PINK ROMANTIC PIN LOCK
+   PINK ROMANTIC PIN LOCK (FAST / LOW-LATENCY)
 ========================= */
-#pinLock{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#fff;background:radial-gradient(circle at 15% 12%,rgba(255,255,255,.8),transparent 25%),radial-gradient(circle at 88% 85%,rgba(255,70,160,.5),transparent 34%),linear-gradient(145deg,#ff9dd0,#ff5ba8 45%,#d91e72);transition:opacity .72s cubic-bezier(.22,.75,.2,1),visibility .72s ease,transform .72s cubic-bezier(.22,.75,.2,1),filter .72s ease}
-#pinLock.hidden{opacity:0;visibility:hidden;transform:scale(1.065);filter:blur(7px);pointer-events:none}
-.lock-orb{position:absolute;border-radius:50%;background:rgba(255,255,255,.22);filter:blur(2px);animation:lockFloat 6s ease-in-out infinite}
-.lock-orb.a{width:120px;height:120px;left:-35px;top:12%;box-shadow:0 0 70px 25px rgba(255,255,255,.18)}
-.lock-orb.b{width:170px;height:170px;right:-65px;bottom:7%;animation-delay:1.7s;background:rgba(255,40,140,.28)}
-.lock-orb.c{width:8px;height:8px;left:18%;top:31%;box-shadow:0 0 18px #fff}
-.lock-orb.d{width:6px;height:6px;right:20%;top:23%;animation-delay:2s;box-shadow:0 0 16px #fff}
-@keyframes lockFloat{0%,100%{transform:translateY(0) scale(1);opacity:.55}50%{transform:translateY(-16px) scale(1.08);opacity:.9}}
-.lockCard{position:relative;z-index:2;width:min(370px,92vw);padding:34px 22px 27px;text-align:center;border:1px solid rgba(255,255,255,.58);border-radius:34px;background:linear-gradient(145deg,rgba(255,255,255,.28),rgba(255,255,255,.11));backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:0 24px 65px rgba(104,0,52,.27),inset 0 1px 0 rgba(255,255,255,.62)}
-.lockHeart{width:72px;height:72px;margin:auto;border-radius:25px;display:grid;place-items:center;font:38px Arial;color:#fff;background:linear-gradient(145deg,rgba(255,255,255,.5),rgba(255,255,255,.15));border:1px solid rgba(255,255,255,.8);box-shadow:0 0 28px rgba(255,255,255,.24),inset 0 2px 4px rgba(255,255,255,.65);animation:lockPulse 2.7s ease-in-out infinite}
-@keyframes lockPulse{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-5px) scale(1.04);box-shadow:0 0 38px rgba(255,255,255,.38),inset 0 2px 4px rgba(255,255,255,.6)}}
-.lockTitle{margin:18px 0 4px;font:750 27px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:-.6px;text-shadow:0 4px 18px rgba(90,0,45,.2)}
+#pinLock{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#fff;background:radial-gradient(circle at 15% 12%,rgba(255,255,255,.55),transparent 30%),radial-gradient(circle at 88% 85%,rgba(255,70,160,.45),transparent 38%),linear-gradient(145deg,#ff9dd0,#ff5ba8 45%,#d91e72);transition:opacity .38s ease,visibility .38s ease,transform .38s cubic-bezier(.22,.75,.2,1);touch-action:manipulation}
+#pinLock.hidden{opacity:0;visibility:hidden;transform:scale(1.04);pointer-events:none}
+.lock-orb{position:absolute;border-radius:50%;pointer-events:none;will-change:transform}
+.lock-orb.a{width:220px;height:220px;left:-65px;top:8%;background:radial-gradient(circle,rgba(255,255,255,.28) 0%,rgba(255,255,255,0) 70%)}
+.lock-orb.b{width:260px;height:260px;right:-85px;bottom:4%;background:radial-gradient(circle,rgba(255,40,140,.34) 0%,rgba(255,40,140,0) 70%)}
+.lock-orb.c{width:8px;height:8px;left:18%;top:31%;background:#fff;opacity:.7}
+.lock-orb.d{width:6px;height:6px;right:20%;top:23%;background:#fff;opacity:.7}
+.lockCard{position:relative;z-index:2;width:min(370px,92vw);padding:32px 22px 26px;text-align:center;border:1px solid rgba(255,255,255,.55);border-radius:32px;background:linear-gradient(145deg,rgba(255,255,255,.26),rgba(255,255,255,.12));box-shadow:0 18px 42px rgba(104,0,52,.22),inset 0 1px 0 rgba(255,255,255,.55)}
+.lockHeart{width:70px;height:70px;margin:auto;border-radius:24px;display:grid;place-items:center;font:36px Arial;color:#fff;background:linear-gradient(145deg,rgba(255,255,255,.45),rgba(255,255,255,.15));border:1px solid rgba(255,255,255,.72);box-shadow:inset 0 2px 4px rgba(255,255,255,.55)}
+.lockTitle{margin:16px 0 4px;font:750 26px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:-.5px;text-shadow:0 2px 10px rgba(90,0,45,.18)}
 .lockSub{font:500 14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;opacity:.92}
-.pinDots{height:44px;margin:20px 0 5px;display:flex;justify-content:center;align-items:center;gap:10px}
-.pinDot{width:11px;height:11px;border-radius:50%;background:rgba(255,255,255,.25);border:1px solid rgba(255,255,255,.65)}
-.pinDot.on{background:#fff;transform:scale(1.25);box-shadow:0 0 7px #fff,0 0 18px #fff,0 0 32px rgba(255,255,255,.75);animation:pinGlow .3s ease}
-@keyframes pinGlow{0%{transform:scale(.25);opacity:.2}65%{transform:scale(1.45);opacity:1}100%{transform:scale(1.25)}}
-.pinError{height:22px;font:650 13px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;opacity:0;transform:translateY(-4px);transition:.2s}.pinError.show{opacity:1;transform:none}
-.pinPad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:5px}
-.pinKey,.pinBottom{height:60px;border-radius:20px;border:1px solid rgba(255,255,255,.88);background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(255,230,243,.74));color:#b81768;font:650 22px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;box-shadow:0 9px 20px rgba(103,0,54,.15),inset 0 2px 3px rgba(255,255,255,.95);transition:transform .08s,filter .1s,box-shadow .1s}
-.pinKey:active,.pinBottom:active{transform:scale(.9);filter:brightness(.96);box-shadow:0 4px 10px rgba(103,0,54,.16),inset 0 2px 4px rgba(210,40,120,.16)}
+.pinDots{height:42px;margin:18px 0 4px;display:flex;justify-content:center;align-items:center;gap:11px}
+.pinDot{width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,.28);border:1px solid rgba(255,255,255,.68);transition:transform .12s ease-out,background-color .12s ease-out;will-change:transform}
+.pinDot.on{background:#fff;transform:scale(1.26);border-color:#fff}
+.pinError{height:22px;font:650 13px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;opacity:0;transform:translateY(-4px);transition:opacity .15s ease,transform .15s ease}.pinError.show{opacity:1;transform:none}
+.pinPad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:6px}
+.pinKey,.pinBottom{height:60px;border-radius:20px;border:1px solid rgba(255,255,255,.88);background:linear-gradient(145deg,rgba(255,255,255,.97),rgba(255,232,244,.82));color:#b81768;font:650 22px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;box-shadow:0 5px 12px rgba(103,0,54,.14);cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;transition:transform .06s ease-out}
+.pinKey:active,.pinKey.pressed,.pinBottom:active,.pinBottom.pressed{transform:scale(.92);background:rgba(255,235,245,.96)}
 .pinBottomRow{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}.pinBottom{font-size:21px}.pinBottom.heart{font-size:25px}
-.pinShake{animation:pinShake .42s ease}@keyframes pinShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-10px)}40%{transform:translateX(9px)}60%{transform:translateX(-7px)}80%{transform:translateX(5px)}}
-.pinFlash{animation:pinFlash .42s ease}@keyframes pinFlash{35%{filter:brightness(1.38) saturate(1.3)}100%{filter:none}}
-@media(max-height:720px){.lockCard{padding:24px 18px 20px}.lockHeart{width:62px;height:62px;font-size:32px}.lockTitle{margin-top:12px;font-size:24px}.pinDots{margin-top:12px}.pinKey,.pinBottom{height:54px}.pinBottomRow{margin-top:8px}}
+.pinShake{animation:pinShake .34s ease}@keyframes pinShake{0%,100%{transform:translateX(0)}22%{transform:translateX(-9px)}44%{transform:translateX(8px)}66%{transform:translateX(-6px)}88%{transform:translateX(4px)}}
+@media(max-height:720px){.lockCard{padding:22px 18px 18px}.lockHeart{width:60px;height:60px;font-size:30px}.lockTitle{margin-top:12px;font-size:23px}.pinDots{margin-top:12px}.pinKey,.pinBottom{height:54px}.pinBottomRow{margin-top:8px}}
 
 
 /* Integration overrides: keep the original gallery CSS/functionality intact. */
@@ -682,14 +683,14 @@ body { overflow-x:hidden; overflow-y:auto; }
     </div>
     <div class="pinError" id="pinError">Wrong PIN · Try again ♡</div>
     <div class="pinPad">
-      <button class="pinKey" type="button" onclick="pinPress('1')">1</button><button class="pinKey" type="button" onclick="pinPress('2')">2</button><button class="pinKey" type="button" onclick="pinPress('3')">3</button>
-      <button class="pinKey" type="button" onclick="pinPress('4')">4</button><button class="pinKey" type="button" onclick="pinPress('5')">5</button><button class="pinKey" type="button" onclick="pinPress('6')">6</button>
-      <button class="pinKey" type="button" onclick="pinPress('7')">7</button><button class="pinKey" type="button" onclick="pinPress('8')">8</button><button class="pinKey" type="button" onclick="pinPress('9')">9</button>
+      <button class="pinKey" type="button" data-pin="1">1</button><button class="pinKey" type="button" data-pin="2">2</button><button class="pinKey" type="button" data-pin="3">3</button>
+      <button class="pinKey" type="button" data-pin="4">4</button><button class="pinKey" type="button" data-pin="5">5</button><button class="pinKey" type="button" data-pin="6">6</button>
+      <button class="pinKey" type="button" data-pin="7">7</button><button class="pinKey" type="button" data-pin="8">8</button><button class="pinKey" type="button" data-pin="9">9</button>
     </div>
     <div class="pinBottomRow">
-      <button class="pinBottom" type="button" onclick="pinPress('0')">0</button>
-      <button class="pinBottom heart" type="button" onclick="pinBiometric()">♡</button>
-      <button class="pinBottom" type="button" onclick="pinBackspace()">⌫</button>
+      <button class="pinBottom" type="button" data-pin="0">0</button>
+      <button class="pinBottom heart" type="button" data-action="bio">♡</button>
+      <button class="pinBottom" type="button" data-action="back">⌫</button>
     </div>
   </div>
 </div>
@@ -853,7 +854,7 @@ body { overflow-x:hidden; overflow-y:auto; }
 
 
 
-<script src="app.js?v=7.0"></script>
+<script src="app.js?v=8.0"></script>
 
 <script>
 (function(){
@@ -870,6 +871,7 @@ body { overflow-x:hidden; overflow-y:auto; }
   const FIXED_PIN = '2441139';
   let value = '';
   let checking = false;
+  let petalsCreated = false;
   const lock = document.getElementById('pinLock');
   const card = document.getElementById('lockCard');
   const dots = document.querySelectorAll('.pinDot');
@@ -880,18 +882,44 @@ body { overflow-x:hidden; overflow-y:auto; }
   const enterButton = document.getElementById('enter-btn');
 
   function updateDots(){
-    dots.forEach(function(dot,index){
-      dot.classList.remove('on');
-      if(index < value.length){ void dot.offsetWidth; dot.classList.add('on'); }
-    });
+    for (let i = 0; i < dots.length; i++) {
+      dots[i].classList.toggle('on', i < value.length);
+    }
   }
   function reset(){ value=''; checking=false; updateDots(); }
 
+  function createPetalsOnce(){
+    if (petalsCreated) return;
+    petalsCreated = true;
+    const layer = document.getElementById('petalLayer');
+    if (!layer) return;
+    const count = window.innerWidth < 420 ? 14 : 22;
+    const symbols = ['🌹','🌸','🌺','❀'];
+    const random = (min,max) => Math.random()*(max-min)+min;
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < count; i++) {
+      const p = document.createElement('span'); p.className = 'falling-petal';
+      if (i % 2 === 0) p.classList.add('transform-heart');
+      const size = random(14,26), duration = random(7,12), delay = random(-12,0);
+      p.style.left = random(-5,100)+'%';
+      p.style.setProperty('--size', size+'px'); p.style.setProperty('--font-size', size+'px');
+      p.style.setProperty('--duration', duration+'s'); p.style.setProperty('--delay', delay+'s');
+      p.style.setProperty('--opacity', random(.42,.82).toFixed(2));
+      p.style.setProperty('--drift1', random(-60,60)+'px'); p.style.setProperty('--drift2', random(-80,80)+'px');
+      p.style.setProperty('--drift3', random(-70,80)+'px'); p.style.setProperty('--drift4', random(-90,90)+'px');
+      p.style.setProperty('--rotation', random(-30,30)+'deg');
+      p.innerHTML = '<span class="petal-shape">'+symbols[i%symbols.length]+'</span><span class="petal-heart">♥</span>';
+      frag.appendChild(p);
+    }
+    layer.appendChild(frag);
+  }
+
   function startIntro(){
     entry.classList.add('active-screen');
+    createPetalsOnce();
     requestAnimationFrame(function(){
       intro.classList.add('unlocked');
-      setTimeout(function(){ intro.classList.add('start-animation'); }, 320);
+      setTimeout(function(){ intro.classList.add('start-animation'); }, 220);
     });
   }
 
@@ -902,36 +930,56 @@ body { overflow-x:hidden; overflow-y:auto; }
       heart.textContent='♥';
       startIntro();
       lock.classList.add('hidden');
-      setTimeout(function(){ if(lock && lock.parentNode) lock.remove(); }, 780);
+      setTimeout(function(){ if(lock && lock.parentNode) lock.remove(); }, 420);
       return;
     }
-    card.classList.add('pinShake','pinFlash');
+    card.classList.add('pinShake');
     error.classList.add('show');
-    if(navigator.vibrate) navigator.vibrate([70,40,70]);
-    setTimeout(function(){ card.classList.remove('pinShake','pinFlash'); },480);
-    setTimeout(function(){ reset(); error.classList.remove('show'); },650);
+    if(navigator.vibrate) try { navigator.vibrate([50,30,50]); } catch(e){}
+    setTimeout(function(){ card.classList.remove('pinShake'); }, 360);
+    setTimeout(function(){ reset(); error.classList.remove('show'); }, 460);
   }
 
   window.pinPress=function(number){
     if(checking || value.length>=FIXED_PIN.length) return;
-    value += number; error.classList.remove('show'); updateDots();
-    if(value.length===FIXED_PIN.length) setTimeout(check,170);
+    value += number;
+    error.classList.remove('show');
+    updateDots();
+    if(value.length===FIXED_PIN.length) setTimeout(check, 80);
   };
   window.pinBackspace=function(){
     if(checking || !value.length) return;
-    value=value.slice(0,-1); error.classList.remove('show'); updateDots();
+    value=value.slice(0,-1);
+    error.classList.remove('show');
+    updateDots();
   };
   window.pinBiometric=function(){
     if(checking) return;
     error.textContent='Biometric unlock is not connected';
     error.classList.add('show');
-    setTimeout(function(){ error.textContent='Wrong PIN · Try again ♡'; error.classList.remove('show'); },1500);
+    setTimeout(function(){ error.textContent='Wrong PIN · Try again ♡'; error.classList.remove('show'); }, 1500);
   };
+
+  // Instant zero-delay touch handling on PIN keypad
+  if (lock) {
+    lock.querySelectorAll('[data-pin], [data-action]').forEach(function(btn){
+      btn.addEventListener('pointerdown', function(e){
+        e.preventDefault();
+        btn.classList.add('pressed');
+        if (btn.dataset.pin !== undefined) window.pinPress(btn.dataset.pin);
+        else if (btn.dataset.action === 'back') window.pinBackspace();
+        else if (btn.dataset.action === 'bio') window.pinBiometric();
+      });
+      const release = function(){ btn.classList.remove('pressed'); };
+      btn.addEventListener('pointerup', release, { passive: true });
+      btn.addEventListener('pointercancel', release, { passive: true });
+      btn.addEventListener('pointerleave', release, { passive: true });
+    });
+  }
 
   if(enterButton){
     enterButton.addEventListener('click',function(){
-      enterButton.animate([{transform:'scale(1)'},{transform:'scale(.94)'},{transform:'scale(1)'}],{duration:260,easing:'ease-out'});
-      setTimeout(function(){ intro.classList.add('exit'); },170);
+      setTimeout(function(){ intro.classList.add('exit'); }, 120);
     }, {passive:true});
   }
 
@@ -944,33 +992,20 @@ body { overflow-x:hidden; overflow-y:auto; }
       const seg=new Intl.Segmenter('bn',{granularity:'grapheme'});
       parts=[...seg.segment(text)].map(x=>x.segment);
     }else parts=Array.from(text);
+    const frag=document.createDocumentFragment();
     parts.forEach(function(ch,i){
       const span=document.createElement('span'); span.className='char';
       span.textContent=ch===' '?'\u00A0':ch;
-      span.style.animationDelay=(850+(startIndex+i)*48)+'ms';
-      target.appendChild(span);
+      span.style.animationDelay=(650+(startIndex+i)*42)+'ms';
+      frag.appendChild(span);
     });
+    target.appendChild(frag);
     return parts.length;
   }
   const n1=revealLine(lines[0],line1,0);
   revealLine(lines[1],line2,n1+1);
   const mh=document.createElement('span'); mh.className='message-heart'; mh.textContent='♡'; line2.appendChild(mh);
 
-  const layer=document.getElementById('petalLayer');
-  const count=window.innerWidth<420?24:30;
-  const symbols=['🌹','🌸','🌺','❀'];
-  function random(min,max){return Math.random()*(max-min)+min;}
-  for(let i=0;i<count;i++){
-    const p=document.createElement('span'); p.className='falling-petal';
-    if(i%2===0)p.classList.add('transform-heart');
-    const size=random(14,28),duration=random(7,12),delay=random(-12,0);
-    p.style.left=random(-5,100)+'%'; p.style.setProperty('--size',size+'px'); p.style.setProperty('--font-size',size+'px');
-    p.style.setProperty('--duration',duration+'s'); p.style.setProperty('--delay',delay+'s'); p.style.setProperty('--opacity',random(.42,.86).toFixed(2));
-    p.style.setProperty('--drift1',random(-70,70)+'px'); p.style.setProperty('--drift2',random(-100,100)+'px');
-    p.style.setProperty('--drift3',random(-80,90)+'px'); p.style.setProperty('--drift4',random(-110,110)+'px'); p.style.setProperty('--rotation',random(-30,30)+'deg');
-    p.innerHTML='<span class="petal-shape">'+symbols[i%symbols.length]+'</span><span class="petal-heart">♥</span>';
-    layer.appendChild(p);
-  }
   document.addEventListener('contextmenu',function(e){ if(e.target.closest('.intro')) e.preventDefault(); });
 })();
 </script>
