@@ -1094,7 +1094,7 @@ body.delete-mode .img-wrapper:not(.selected) .select-check {
     transform-origin: left center;
 }
 
-/* Top Bar */
+/* Top Bar (Sleek & Compact) */
 .viewer-topbar {
     position: absolute;
     top: 0;
@@ -1104,31 +1104,32 @@ body.delete-mode .img-wrapper:not(.selected) .select-check {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: max(14px, calc(env(safe-area-inset-top) + 10px)) 16px 18px;
-    background: linear-gradient(180deg, rgba(0, 0, 0, 0.56) 0%, transparent 100%);
+    padding: max(10px, calc(env(safe-area-inset-top) + 6px)) 12px 14px;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.52) 0%, transparent 100%);
     transition: opacity 0.22s ease, transform 0.22s var(--ease-smooth);
 }
 .viewer-counter {
-    font-size: 0.84rem;
+    font-size: 0.7rem;
     font-weight: 600;
     letter-spacing: 0.04em;
     color: var(--modal-text);
-    padding: 6px 12px;
+    padding: 4px 10px;
     border-radius: var(--radius-pill);
-    background: rgba(20, 16, 20, 0.72);
+    background: rgba(20, 16, 20, 0.68);
     border: var(--modal-border);
+    font-variant-numeric: tabular-nums;
 }
 .viewer-top-actions {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
 }
 .viewer-icon-btn {
-    width: 40px;
-    height: 40px;
+    width: 31px;
+    height: 31px;
     border-radius: 50%;
     border: var(--modal-border);
-    background: rgba(20, 16, 20, 0.72);
+    background: rgba(20, 16, 20, 0.68);
     color: var(--modal-text);
     cursor: pointer;
     display: inline-flex;
@@ -1137,8 +1138,8 @@ body.delete-mode .img-wrapper:not(.selected) .select-check {
     transition: transform 0.16s ease-out, background-color 0.16s ease, color 0.16s ease;
 }
 .viewer-icon-btn svg {
-    width: 18px;
-    height: 18px;
+    width: 14px;
+    height: 14px;
 }
 .viewer-icon-btn:hover {
     background: var(--modal-surface-hover);
@@ -1195,8 +1196,7 @@ body.delete-mode .img-wrapper:not(.selected) .select-check {
     box-shadow: 0 24px 70px rgba(0, 0, 0, 0.62);
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.68s var(--ease-smooth);
-    will-change: opacity, transform;
+    will-change: opacity, transform, clip-path;
 }
 .viewer-img.visible {
     opacity: 1;
@@ -1638,7 +1638,7 @@ body.theme-aurora .stack-card-caption {
 }
 
 /* =========================================================
-   FLOATING CORNER TOOLS (SURPRISE ME & SCROLL RING)
+   FLOATING SCROLL-TO-TOP PROGRESS RING
 ========================================================= */
 .floating-corner-tools {
     position: fixed;
@@ -1654,8 +1654,8 @@ body.theme-aurora .stack-card-caption {
 .corner-fab {
     pointer-events: auto;
     position: relative;
-    width: 44px;
-    height: 44px;
+    width: 42px;
+    height: 42px;
     border-radius: 50%;
     border: var(--border-strong);
     background: var(--nav-bg);
@@ -1671,18 +1671,6 @@ body.theme-aurora .stack-card-caption {
 }
 .corner-fab:active {
     transform: scale(0.88);
-}
-.surprise-fab {
-    background: linear-gradient(135deg, #ec4899 0%, #f97316 100%);
-    border-color: rgba(255, 255, 255, 0.52);
-    box-shadow: 0 8px 20px rgba(236, 72, 153, 0.34);
-}
-.surprise-fab svg {
-    width: 22px;
-    height: 22px;
-}
-.surprise-fab:hover {
-    transform: translateY(-2px) scale(1.06);
 }
 .scroll-top-btn {
     opacity: 0;
@@ -1716,78 +1704,13 @@ body.theme-aurora .stack-card-caption {
     stroke-dashoffset: 119.38;
 }
 .corner-icon {
-    width: 18px;
-    height: 18px;
+    width: 17px;
+    height: 17px;
     color: var(--accent);
 }
 body.delete-mode .floating-corner-tools {
     opacity: 0;
     pointer-events: none;
-}
-
-/* =========================================================
-   MEMORY ROULETTE OVERLAY
-========================================================= */
-.roulette-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 1950;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: rgba(12, 8, 16, 0.62);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    transition: opacity 0.2s ease, visibility 0.2s ease;
-}
-.roulette-overlay.active {
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
-}
-.roulette-card {
-    position: relative;
-    width: min(72vw, 270px);
-    aspect-ratio: 3 / 4;
-    border-radius: 22px;
-    overflow: hidden;
-    background: var(--card-bg);
-    border: 3px solid rgba(255, 255, 255, 0.85);
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
-    transform: scale(0.84) rotate(-4deg);
-    transition: transform 0.22s var(--ease-spring);
-}
-.roulette-overlay.active .roulette-card {
-    transform: scale(1) rotate(0deg);
-}
-.roulette-card.tick {
-    transform: scale(1.04) rotate(2.5deg);
-}
-.roulette-card.tick-alt {
-    transform: scale(1.03) rotate(-2.5deg);
-}
-.roulette-card img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-}
-.roulette-badge {
-    position: absolute;
-    left: 50%;
-    bottom: 12px;
-    transform: translateX(-50%);
-    padding: 6px 14px;
-    border-radius: var(--radius-pill);
-    background: rgba(16, 10, 20, 0.78);
-    color: #fff;
-    font-family: var(--font-ui);
-    font-size: 0.76rem;
-    font-weight: 600;
-    white-space: nowrap;
 }
 
 /* =========================================================
@@ -1871,48 +1794,113 @@ body.delete-mode .floating-corner-tools {
     padding: 0 8px;
 }
 
-/* Slideshow Transitions */
-.fullscreen-modal.trans-fade .viewer-img {
-    transition: opacity 0.68s var(--ease-smooth);
+/* Slideshow Transitions (dedicated GPU keyframes — no Ken Burns conflict or z-index race) */
+.fullscreen-modal .viewer-img.is-incoming {
+    z-index: 2;
 }
-.fullscreen-modal.trans-slide .viewer-img {
-    transition: opacity 0.48s ease, transform 0.56s cubic-bezier(0.22, 0.76, 0.2, 1);
+.fullscreen-modal .viewer-img.is-outgoing {
+    z-index: 1;
 }
-.fullscreen-modal.trans-slide .viewer-img.enter-prep {
-    transform: translate3d(42%, 0, 0);
-    opacity: 0;
-}
-.fullscreen-modal.trans-slide .viewer-img.enter-prep-prev {
-    transform: translate3d(-42%, 0, 0);
-    opacity: 0;
-}
-.fullscreen-modal.trans-slide .viewer-img.exit-slide {
-    transform: translate3d(-28%, 0, 0);
-    opacity: 0;
-}
-.fullscreen-modal.trans-zoom .viewer-img {
-    transition: opacity 0.56s ease, transform 0.64s cubic-bezier(0.22, 0.76, 0.2, 1);
-}
-.fullscreen-modal.trans-zoom .viewer-img.enter-prep,
-.fullscreen-modal.trans-zoom .viewer-img.enter-prep-prev {
-    transform: scale(0.84);
-    opacity: 0;
-}
-.fullscreen-modal.trans-zoom .viewer-img.exit-slide {
-    transform: scale(1.16);
-    opacity: 0;
-}
-.fullscreen-modal.trans-wipe .viewer-img {
-    transition: clip-path 0.64s cubic-bezier(0.22, 0.76, 0.2, 1), opacity 0.3s ease;
-    clip-path: inset(0 0% 0 0);
-}
-.fullscreen-modal.trans-wipe .viewer-img.enter-prep,
-.fullscreen-modal.trans-wipe .viewer-img.enter-prep-prev {
-    clip-path: inset(0 0 0 100%);
+
+/* 1. Fade (smooth pure crossfade) */
+.fullscreen-modal.trans-fade .viewer-img.anim-in-next,
+.fullscreen-modal.trans-fade .viewer-img.anim-in-prev {
     opacity: 1;
+    animation: slideFadeIn 0.68s cubic-bezier(0.22, 0.72, 0.2, 1) both;
 }
-.fullscreen-modal.trans-wipe .viewer-img.exit-slide {
+.fullscreen-modal.trans-fade .viewer-img.anim-out-next,
+.fullscreen-modal.trans-fade .viewer-img.anim-out-prev {
     opacity: 0;
+    animation: slideFadeOut 0.68s cubic-bezier(0.22, 0.72, 0.2, 1) both;
+}
+@keyframes slideFadeIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+@keyframes slideFadeOut {
+    from { opacity: 1; }
+    to   { opacity: 0; }
+}
+
+/* 2. Slide (crisp horizontal push left/right) */
+.fullscreen-modal.trans-slide .viewer-img.anim-in-next {
+    opacity: 1;
+    animation: slidePushInNext 0.56s cubic-bezier(0.22, 0.78, 0.2, 1) both;
+}
+.fullscreen-modal.trans-slide .viewer-img.anim-out-next {
+    opacity: 0;
+    animation: slidePushOutNext 0.56s cubic-bezier(0.22, 0.78, 0.2, 1) both;
+}
+.fullscreen-modal.trans-slide .viewer-img.anim-in-prev {
+    opacity: 1;
+    animation: slidePushInPrev 0.56s cubic-bezier(0.22, 0.78, 0.2, 1) both;
+}
+.fullscreen-modal.trans-slide .viewer-img.anim-out-prev {
+    opacity: 0;
+    animation: slidePushOutPrev 0.56s cubic-bezier(0.22, 0.78, 0.2, 1) both;
+}
+@keyframes slidePushInNext {
+    from { transform: translate3d(100%, 0, 0); opacity: 0.92; }
+    to   { transform: translate3d(0, 0, 0); opacity: 1; }
+}
+@keyframes slidePushOutNext {
+    from { transform: translate3d(0, 0, 0); opacity: 1; }
+    to   { transform: translate3d(-45%, 0, 0); opacity: 0.15; }
+}
+@keyframes slidePushInPrev {
+    from { transform: translate3d(-100%, 0, 0); opacity: 0.92; }
+    to   { transform: translate3d(0, 0, 0); opacity: 1; }
+}
+@keyframes slidePushOutPrev {
+    from { transform: translate3d(0, 0, 0); opacity: 1; }
+    to   { transform: translate3d(45%, 0, 0); opacity: 0.15; }
+}
+
+/* 3. Zoom (dramatic scale zoom-in/zoom-out) */
+.fullscreen-modal.trans-zoom .viewer-img.anim-in-next,
+.fullscreen-modal.trans-zoom .viewer-img.anim-in-prev {
+    opacity: 1;
+    animation: slideZoomIn 0.6s cubic-bezier(0.22, 0.78, 0.2, 1) both;
+}
+.fullscreen-modal.trans-zoom .viewer-img.anim-out-next,
+.fullscreen-modal.trans-zoom .viewer-img.anim-out-prev {
+    opacity: 0;
+    animation: slideZoomOut 0.6s cubic-bezier(0.22, 0.78, 0.2, 1) both;
+}
+@keyframes slideZoomIn {
+    from { transform: scale(0.72); opacity: 0; }
+    to   { transform: scale(1); opacity: 1; }
+}
+@keyframes slideZoomOut {
+    from { transform: scale(1); opacity: 1; }
+    to   { transform: scale(1.24); opacity: 0; }
+}
+
+/* 4. Wipe (crisp directional curtain reveal, incoming strictly on top) */
+.fullscreen-modal.trans-wipe .viewer-img.anim-in-next {
+    opacity: 1;
+    animation: slideWipeInNext 0.62s cubic-bezier(0.22, 0.78, 0.2, 1) both;
+}
+.fullscreen-modal.trans-wipe .viewer-img.anim-in-prev {
+    opacity: 1;
+    animation: slideWipeInPrev 0.62s cubic-bezier(0.22, 0.78, 0.2, 1) both;
+}
+.fullscreen-modal.trans-wipe .viewer-img.anim-out-next,
+.fullscreen-modal.trans-wipe .viewer-img.anim-out-prev {
+    opacity: 1;
+    animation: slideWipeHold 0.62s linear both;
+}
+@keyframes slideWipeInNext {
+    from { clip-path: inset(0 100% 0 0); -webkit-clip-path: inset(0 100% 0 0); opacity: 1; }
+    to   { clip-path: inset(0 0% 0 0); -webkit-clip-path: inset(0 0% 0 0); opacity: 1; }
+}
+@keyframes slideWipeInPrev {
+    from { clip-path: inset(0 0 0 100%); -webkit-clip-path: inset(0 0 0 100%); opacity: 1; }
+    to   { clip-path: inset(0 0 0 0%); -webkit-clip-path: inset(0 0 0 0%); opacity: 1; }
+}
+@keyframes slideWipeHold {
+    0%, 94% { opacity: 1; }
+    100%    { opacity: 0; }
 }
 
 /* Reduced Motion */

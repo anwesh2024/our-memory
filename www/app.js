@@ -1076,18 +1076,20 @@ function updatePlayUI() {
     syncTransitionMode();
 }
 
+const SLIDE_ANIM_CLASSES = ['ken-burns', 'is-incoming', 'is-outgoing', 'anim-in-next', 'anim-in-prev', 'anim-out-next', 'anim-out-prev'];
+let slideCleanupTimer = null;
+
+function clearSlideAnimClasses(el) {
+    if (!el) return;
+    el.classList.remove(...SLIDE_ANIM_CLASSES);
+}
+
 function startSlideshow() {
     if (allImageKeys.length <= 1) return;
     resetZoom(true);
     isSlideshowPlaying = true;
     viewerModal?.classList.remove('ui-hidden');
     updatePlayUI();
-    const curImg = viewerImgSlots[activeSlot];
-    if (curImg) {
-        curImg.classList.remove('ken-burns');
-        void curImg.offsetWidth;
-        curImg.classList.add('ken-burns');
-    }
     preloadImageKey(allImageKeys[(currentSlide + 1) % allImageKeys.length]);
     restartSlideshowTimer();
 }
@@ -1100,11 +1102,15 @@ function pauseSlideshow(dueToZoom = false) {
     if (dueToZoom) showToast('Slideshow paused while zoomed');
 }
 
-function showSlide(index, fromSlideshow = false) {
+function showSlide(index, fromSlideshow = false, forcedDir = null) {
     if (!allImageKeys.length || !viewerModal) return;
     const prevSlide = currentSlide;
-    const normalized = ((index % allImageKeys.length) + allImageKeys.length) % allImageKeys.length;
-    const goingBack = (index < prevSlide) && !(prevSlide === 0 && normalized === allImageKeys.length - 1);
+    const len = allImageKeys.length;
+    const normalized = ((index % len) + len) % len;
+    if (normalized === prevSlide && len > 1 && !fromSlideshow) return;
+    const goingBack = forcedDir === 'prev'
+        ? true
+        : (forcedDir === 'next' ? false : ((index < prevSlide) && !(prevSlide === 0 && normalized === len - 1)));
     currentSlide = normalized;
     const key = allImageKeys[normalized];
     const token = ++slideToken;
@@ -1122,27 +1128,37 @@ function showSlide(index, fromSlideshow = false) {
     resolveImageUrl(key).then(resolvedUrl => {
         if (token !== slideToken) return;
         refreshFilmstripThumb(key);
+        let swapped = false;
         const swap = () => {
-            if (token !== slideToken) return;
-            const prepClass = goingBack ? 'enter-prep-prev' : 'enter-prep';
-            incomingEl.classList.remove('ken-burns', 'exit-slide', 'enter-prep', 'enter-prep-prev', 'visible');
-            outgoingEl.classList.remove('enter-prep', 'enter-prep-prev');
-            incomingEl.classList.add(prepClass);
-            void incomingEl.offsetWidth;
+            if (swapped || token !== slideToken) return;
+            swapped = true;
+            incomingEl.onload = null;
+            incomingEl.onerror = null;
 
-            requestAnimationFrame(() => {
-                if (token !== slideToken) return;
-                incomingEl.classList.remove('enter-prep', 'enter-prep-prev');
-                if (fromSlideshow || isSlideshowPlaying) {
-                    incomingEl.classList.add('ken-burns');
-                }
-                incomingEl.classList.add('visible');
-                outgoingEl.classList.add('exit-slide');
-                outgoingEl.classList.remove('visible');
-                setTimeout(() => outgoingEl.classList.remove('exit-slide'), 680);
-            });
+            clearTimeout(slideCleanupTimer);
+            clearSlideAnimClasses(incomingEl);
+            clearSlideAnimClasses(outgoingEl);
+            incomingEl.classList.remove('visible');
+
+            // Force clean animation restart on both slots
+            void incomingEl.offsetWidth;
+            void outgoingEl.offsetWidth;
+
+            const inAnim = goingBack ? 'anim-in-prev' : 'anim-in-next';
+            const outAnim = goingBack ? 'anim-out-prev' : 'anim-out-next';
+
+            incomingEl.classList.add('is-incoming', 'visible', inAnim);
+            outgoingEl.classList.add('is-outgoing', outAnim);
+            outgoingEl.classList.remove('visible');
 
             activeSlot = incomingSlot;
+
+            slideCleanupTimer = setTimeout(() => {
+                if (token !== slideToken) return;
+                incomingEl.classList.remove('anim-in-next', 'anim-in-prev', 'is-outgoing');
+                outgoingEl.classList.remove('anim-out-next', 'anim-out-prev', 'is-incoming', 'is-outgoing');
+            }, 720);
+
             if (isSlideshowPlaying) {
                 preloadImageKey(allImageKeys[(currentSlide + 1) % allImageKeys.length]);
                 restartSlideshowTimer();
@@ -1150,7 +1166,8 @@ function showSlide(index, fromSlideshow = false) {
         };
         incomingEl.onload = swap;
         incomingEl.onerror = () => {
-            if (token !== slideToken) return;
+            if (swapped || token !== slideToken) return;
+            swapped = true;
             if (isSlideshowPlaying) restartSlideshowTimer();
         };
         incomingEl.src = resolvedUrl;
@@ -1172,31 +1189,26 @@ function openViewerAt(index, autoplay = false) {
     currentSlide = ((index % allImageKeys.length) + allImageKeys.length) % allImageKeys.length;
     const key = allImageKeys[currentSlide];
     const token = ++slideToken;
+    clearTimeout(slideCleanupTimer);
     const mainEl = viewerImgSlots[activeSlot];
     const altEl = viewerImgSlots[activeSlot === 0 ? 1 : 0];
     if (mainEl && altEl) {
-        altEl.classList.remove('visible', 'ken-burns', 'enter-prep', 'enter-prep-prev', 'exit-slide');
+        clearSlideAnimClasses(altEl);
+        altEl.classList.remove('visible');
         altEl.src = '';
-        mainEl.classList.remove('ken-burns', 'enter-prep', 'enter-prep-prev', 'exit-slide');
+        clearSlideAnimClasses(mainEl);
+        mainEl.classList.add('is-incoming');
         // Immediately show already-cached blob URL if available (0ms!)
         const instantUrl = blobUrlCache.get(key);
         if (instantUrl) {
             mainEl.src = instantUrl;
             mainEl.classList.add('visible');
-            if (isSlideshowPlaying) {
-                void mainEl.offsetWidth;
-                mainEl.classList.add('ken-burns');
-            }
         } else {
             resolveImageUrl(key).then(resolvedUrl => {
                 if (token !== slideToken) return;
                 refreshFilmstripThumb(key);
                 mainEl.src = resolvedUrl;
                 mainEl.classList.add('visible');
-                if (isSlideshowPlaying) {
-                    void mainEl.offsetWidth;
-                    mainEl.classList.add('ken-burns');
-                }
             }).catch(() => {
                 if (token !== slideToken) return;
                 mainEl.src = imageUrlForKey(key);
@@ -1229,6 +1241,7 @@ function openFullscreen(src) {
 
 function closeFullscreen() {
     clearTimeout(slideTimer);
+    clearTimeout(slideCleanupTimer);
     isSlideshowPlaying = false;
     slideToken++;
     updatePlayUI();
@@ -1241,7 +1254,7 @@ function closeFullscreen() {
             if (!viewerModal.classList.contains('active')) {
                 viewerImgSlots.forEach(img => {
                     if (img) {
-                        img.classList.remove('ken-burns', 'enter-prep', 'enter-prep-prev', 'exit-slide');
+                        clearSlideAnimClasses(img);
                         img.src = '';
                     }
                 });
@@ -1367,13 +1380,6 @@ function ensureGalleryHistoryGuard() {
 }
 
 function handleBackNavigation(fromPopState = false) {
-    // 0. Roulette preview overlay -> dismiss
-    const rouletteEl = document.getElementById('roulette-overlay');
-    if (rouletteEl && rouletteEl.classList.contains('active')) {
-        cancelRoulette();
-        if (!fromPopState) ensureGalleryHistoryGuard();
-        return true;
-    }
     // 1. Fullscreen viewer / slideshow -> back to Gallery
     if (viewerModal && viewerModal.classList.contains('active')) {
         closeFullscreen();
@@ -1446,11 +1452,11 @@ ensureGalleryHistoryGuard();
 
 safeClick('viewer-prev-btn', () => {
     if (!allImageKeys.length) return;
-    showSlide(currentSlide - 1, isSlideshowPlaying);
+    showSlide(currentSlide - 1, isSlideshowPlaying, 'prev');
 });
 safeClick('viewer-next-btn', () => {
     if (!allImageKeys.length) return;
-    showSlide(currentSlide + 1, isSlideshowPlaying);
+    showSlide(currentSlide + 1, isSlideshowPlaying, 'next');
 });
 safeClick('viewer-fav-btn', (e) => {
     const key = allImageKeys[currentSlide];
@@ -1577,12 +1583,12 @@ if (viewerStage) {
                     swipeOffsetX = 0;
                     swipeOffsetY = 0;
                     applyViewerTransform(false);
-                    showSlide(currentSlide + 1, isSlideshowPlaying);
+                    showSlide(currentSlide + 1, isSlideshowPlaying, 'next');
                 } else if (swipeOffsetX > 65 && allImageKeys.length > 1) {
                     swipeOffsetX = 0;
                     swipeOffsetY = 0;
                     applyViewerTransform(false);
-                    showSlide(currentSlide - 1, isSlideshowPlaying);
+                    showSlide(currentSlide - 1, isSlideshowPlaying, 'prev');
                 } else if (swipeOffsetY > 110) {
                     swipeOffsetX = 0;
                     swipeOffsetY = 0;
@@ -1638,9 +1644,9 @@ document.addEventListener('keydown', (e) => {
         closeFullscreen();
         if (history.state && history.state.modal) { suppressNextPop = true; history.back(); }
     } else if (e.key === 'ArrowRight') {
-        showSlide(currentSlide + 1, isSlideshowPlaying);
+        showSlide(currentSlide + 1, isSlideshowPlaying, 'next');
     } else if (e.key === 'ArrowLeft') {
-        showSlide(currentSlide - 1, isSlideshowPlaying);
+        showSlide(currentSlide - 1, isSlideshowPlaying, 'prev');
     } else if (e.key === '+' || e.key === '=') {
         setZoom(zoomScale * 1.35, null, null, true);
     } else if (e.key === '-') {
@@ -1716,76 +1722,6 @@ function changeTheme() {
     }
 }
 safeClick('theme-toggle', changeTheme);
-
-// Surprise Me / Memory Roulette (prefers already-cached photos -> 0 extra MB!)
-let rouletteTimer = null;
-let rouletteActive = false;
-function cancelRoulette() {
-    clearTimeout(rouletteTimer);
-    rouletteActive = false;
-    const overlay = document.getElementById('roulette-overlay');
-    if (overlay) {
-        overlay.classList.remove('active');
-        overlay.setAttribute('aria-hidden', 'true');
-    }
-}
-
-function startMemoryRoulette() {
-    if (rouletteActive) return;
-    if (!allImageKeys.length) {
-        showToast('No memories yet');
-        return;
-    }
-    const overlay = document.getElementById('roulette-overlay');
-    const card = document.getElementById('roulette-card');
-    const imgEl = document.getElementById('roulette-img');
-    const badge = document.getElementById('roulette-badge');
-    if (!overlay || !imgEl || !card) {
-        openViewerAt(Math.floor(Math.random() * allImageKeys.length), false);
-        return;
-    }
-
-    const cachedPool = allImageKeys.filter(k => blobUrlCache.has(k));
-    const pool = cachedPool.length >= 2 ? cachedPool : allImageKeys;
-    const winnerKey = pool[Math.floor(Math.random() * pool.length)];
-    const winnerIdx = allImageKeys.indexOf(winnerKey);
-    const totalFlips = Math.min(6, Math.max(3, pool.length + 1));
-
-    rouletteActive = true;
-    overlay.classList.add('active');
-    overlay.setAttribute('aria-hidden', 'false');
-    if (badge) badge.textContent = 'Picking a memory…';
-
-    let step = 0;
-    const tick = () => {
-        if (!rouletteActive) return;
-        const isLast = step >= totalFlips;
-        const pickKey = isLast ? winnerKey : pool[Math.floor(Math.random() * pool.length)];
-        const knownUrl = blobUrlCache.get(pickKey);
-        if (knownUrl) {
-            imgEl.src = knownUrl;
-        } else {
-            resolveImageUrl(pickKey).then(u => {
-                if (rouletteActive) imgEl.src = u;
-            }).catch(() => {});
-        }
-        card.classList.toggle('tick', step % 2 === 0);
-        card.classList.toggle('tick-alt', step % 2 === 1);
-        if (isLast) {
-            if (badge) badge.textContent = `Memory #${winnerIdx + 1} ✨`;
-            rouletteTimer = setTimeout(() => {
-                cancelRoulette();
-                openViewerAt(winnerIdx >= 0 ? winnerIdx : 0, false);
-            }, 340);
-            return;
-        }
-        step++;
-        rouletteTimer = setTimeout(tick, 95 + step * 26);
-    };
-    tick();
-}
-safeClick('surprise-btn', startMemoryRoulette);
-safeClick('roulette-overlay', cancelRoulette);
 
 // Smart Scroll Progress Ring & Top Jump
 (function initScrollTopRing() {
