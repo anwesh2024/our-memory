@@ -5,7 +5,8 @@
   "dependencies": {
     "@capacitor/android": "latest",
     "@capacitor/app": "latest",
-    "@capacitor/core": "latest"
+    "@capacitor/core": "latest",
+    "@capacitor/filesystem": "latest"
   },
   "devDependencies": {
     "@capacitor/cli": "latest"
